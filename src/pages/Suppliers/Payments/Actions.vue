@@ -5,6 +5,7 @@ import api from '../../../helpers/api';
 import { routeUrl } from '../../../helpers/route.js';
 import { castMutation } from '../../../types/responses.js';
 import { useAuthStore } from '../../../stores/auth';
+import { useNotificationsStore } from '../../../stores/notifications.js';
 import ActionsOverlay from '../../../components/ActionsOverlay.vue';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
 
@@ -129,6 +130,10 @@ async function confirmDelete() {
         toDelete.value = null;
         emit('deleted', removed);
         emit('close');
+    } catch (error) {
+        // e.g. 409: still linked to bills (unlink them first).
+        toDelete.value = null;
+        useNotificationsStore().push({ type: 'error', message: error.response?.data?.message ?? 'Could not delete the payment.' });
     } finally {
         deleting.value = false;
     }
@@ -188,7 +193,7 @@ const dangerClass = 'block w-full rounded border border-red-200 px-3 py-2 text-l
     <ConfirmDialog
         :show="Boolean(toDelete)"
         title="Delete payment?"
-        :message="toDelete ? `Payment ${toDelete.gen_id} will be permanently deleted.` : ''"
+        :message="toDelete ? (toDelete.status === PENDING ? `Payment ${toDelete.gen_id} is pending: it will be unlinked from its bill (the bill becomes open again) and permanently deleted.` : `Payment ${toDelete.gen_id} will be permanently deleted.`) : ''"
         confirm-label="Yes, delete"
         confirm-variant="danger"
         :processing="deleting"
