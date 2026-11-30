@@ -127,7 +127,10 @@ const details = (record) => [
     ['Email', record.email],
     ['Phone', record.phone],
     ['Address', record.address],
-    ['Bill due date', record.due_days === null ? null : `${record.due_days} → ${record.due_days_type}`],
+    ['Bill due date', record.due_days_type_id === 1
+        ? record.due_days_type
+        : (record.due_days === null ? null : `${record.due_days} → ${record.due_days_type}`)],
+    ['Products', (record.products ?? []).filter((product) => product.enabled).map((product) => product.name).join(', ') || null],
 ];
 </script>
 
