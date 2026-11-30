@@ -18,7 +18,7 @@ export function useRequestActions({ onSaved = () => {}, onDeleted = null } = {})
     const auth = useAuthStore();
     const canChange = () => auth.can('simpleTasks.changeStatus');
 
-    const options = ref({ statuses: [], sources: [], types: [], agents: [], lost_reasons: [], next_actions: [], offer_follow_up_on: '' });
+    const options = ref({ statuses: [], sources: [], types: [], agents: [], lost_reasons: [], next_actions: [] });
     const dialogs = reactive({
         offer: null,
         accept: null,

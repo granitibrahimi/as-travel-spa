@@ -16,7 +16,7 @@ const saved = (task) => props.actions.saved(task?.id);
 </script>
 
 <template>
-    <AddOfferDialog :show="Boolean(d.offer)" :task="d.offer" :follow-up-on="actions.options.value.offer_follow_up_on" @saved="saved(d.offer)" @cancel="d.offer = null" />
+    <AddOfferDialog :show="Boolean(d.offer)" :task="d.offer" @saved="saved(d.offer)" @cancel="d.offer = null" />
     <AcceptOfferDialog :show="Boolean(d.accept)" :task="d.accept" @saved="saved(d.accept)" @cancel="d.accept = null" />
     <CompleteRequestDialog
         :show="Boolean(d.complete)"

@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue';
 import api from '../../helpers/api';
 import { castResource } from '../../types/responses.js';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
-import DatePicker from '../../components/Form/DatePicker.vue';
 import { firstError, money } from './requestFlow.js';
 
 /**
@@ -19,25 +18,15 @@ const emit = defineEmits(['saved', 'cancel']);
 
 const offers = ref([]);
 const offerId = ref(null);
-const dueOn = ref('');
 const error = ref('');
 const processing = ref(false);
 const loading = ref(false);
-
-function nextBusinessDay() {
-    const d = new Date();
-    do {
-        d.setDate(d.getDate() + 1);
-    } while (d.getDay() === 0 || d.getDay() === 6);
-    return `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-}
 
 watch(() => props.show, async (open) => {
     if (! open) {
         return;
     }
     error.value = '';
-    dueOn.value = nextBusinessDay();
     offers.value = props.task?.offers ?? [];
     // Board cards don't carry the offers: load them.
     if (! props.task?.offers) {
@@ -64,7 +53,6 @@ async function save() {
     try {
         await api.post(`/simple-tasks/${props.task.id}/accept`, {
             offer_id: offerId.value === 'legacy' ? null : offerId.value,
-            next_action_due_on: dueOn.value || null,
         });
         emit('saved');
     } catch (e) {
@@ -110,9 +98,7 @@ async function save() {
                     </span>
                 </label>
             </fieldset>
-            <div class="sm:w-60">
-                <DatePicker v-model="dueOn" label="Confirm booking by" />
-            </div>
+            <p class="text-xs text-gray-500">Moves to Booking pending with "Confirm booking", due 24 hours from now.</p>
         </div>
         <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
     </ConfirmDialog>

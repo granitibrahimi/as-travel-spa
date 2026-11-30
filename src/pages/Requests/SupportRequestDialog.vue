@@ -6,8 +6,7 @@ import { routeUrl } from '../../helpers/route.js';
 import { castMutation } from '../../types/responses.js';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import Textarea from '../../components/Form/Textarea.vue';
-import DatePicker from '../../components/Form/DatePicker.vue';
-import { fieldErrors, today } from './requestFlow.js';
+import { fieldErrors } from './requestFlow.js';
 
 /**
  * Open a Reservation support request (baggage, documents, date change,
@@ -22,14 +21,12 @@ const emit = defineEmits(['cancel']);
 const router = useRouter();
 
 const description = ref('');
-const dueOn = ref('');
 const errors = ref({});
 const processing = ref(false);
 
 watch(() => props.show, (open) => {
     if (open) {
         description.value = '';
-        dueOn.value = today();
         errors.value = {};
     }
 });
@@ -41,7 +38,7 @@ async function save() {
     processing.value = true;
     errors.value = {};
     try {
-        const { data } = await api.post(`/simple-tasks/${props.task.id}/support`, { description: description.value.trim(), next_action_due_on: dueOn.value || null });
+        const { data } = await api.post(`/simple-tasks/${props.task.id}/support`, { description: description.value.trim() });
         emit('cancel');
         router.push(routeUrl('simpleTasks.show', castMutation(data).id));
     } catch (e) {
@@ -68,7 +65,7 @@ async function save() {
     >
         <div class="mt-4 space-y-3">
             <Textarea v-model="description" label="What does the customer need? *" :rows="4" placeholder="e.g. Change the return flight to 12.07" :error="errors.description" />
-            <div class="sm:w-60"><DatePicker v-model="dueOn" label="Due on" /></div>
+            <p class="text-xs text-gray-500">"Help customer", due 24 hours from now.</p>
         </div>
     </ConfirmDialog>
 </template>

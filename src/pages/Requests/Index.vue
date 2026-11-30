@@ -115,9 +115,9 @@ function onDeleted() {
                                 <span v-if="task.offers_count" class="mt-1 block text-[11px] text-green-700">{{ task.offers_count }} {{ task.offers_count === 1 ? 'offer' : 'offers' }} sent</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">
-                                <template v-if="! task.status.finished && (task.next_action || task.next_action_due_on)">
+                                <template v-if="! task.status.finished && (task.next_action || task.next_action_due_at)">
                                     <span class="block">{{ task.next_action || '—' }}</span>
-                                    <span v-if="task.next_action_due_on" class="mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium" :class="dueClass(task)">{{ dueText(task) }}</span>
+                                    <span v-if="task.next_action_due_at" class="mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium" :class="dueClass(task)">{{ dueText(task) }}</span>
                                 </template>
                                 <span v-else class="text-gray-300">—</span>
                                 <span v-if="task.reply_pending" class="mt-0.5 block text-[11px] font-semibold text-blue-700">Customer replied</span>

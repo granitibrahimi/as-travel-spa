@@ -4,11 +4,11 @@ import api from '../../helpers/api';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import InputText from '../../components/Form/InputText.vue';
 import Select from '../../components/Form/Select.vue';
-import DatePicker from '../../components/Form/DatePicker.vue';
-import { IN_CONVERSATION, NEW, OFFER_SENT, RESERVATION_SUPPORT, firstError, isSupport, today } from './requestFlow.js';
+import { IN_CONVERSATION, NEW, OFFER_SENT, RESERVATION_SUPPORT, firstError, isSupport } from './requestFlow.js';
 
 /**
- * Next action + due date, in three modes:
+ * Next action, in three modes (the due time is always 24 hours after the
+ * last action, set by the API):
  * - follow-up: change the next action of the request where it is
  * - move: move an active request to `status` (a stage), with its next action
  * - reopen: put a completed request back on the board (pick the stage)
@@ -27,7 +27,6 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cancel']);
 
 const nextAction = ref('');
-const dueOn = ref('');
 const reopenStatus = ref(null);
 const error = ref('');
 const processing = ref(false);
@@ -50,14 +49,11 @@ watch(() => props.show, (open) => {
     error.value = '';
     if (props.mode === 'follow-up') {
         nextAction.value = props.task?.next_action ?? '';
-        dueOn.value = props.task?.next_action_due_on ?? today();
     } else if (props.mode === 'move') {
         nextAction.value = suggestedAction(props.status?.id);
-        dueOn.value = today();
     } else {
         reopenStatus.value = isSupport(props.task) ? RESERVATION_SUPPORT : IN_CONVERSATION;
         nextAction.value = isSupport(props.task) ? 'Help customer' : 'Reply to customer';
-        dueOn.value = today();
     }
 });
 
@@ -86,10 +82,10 @@ const message = computed(() => {
     if (props.mode === 'reopen') {
         return `${props.task.customer_name}: it goes back on the board with this next action.`;
     }
-    return `${props.task.customer_name}: what needs doing next, and by when. A date in the future keeps it active and brings it back to My follow-ups on that day.`;
+    return `${props.task.customer_name}: what needs doing next.`;
 });
 
-const ready = computed(() => (props.mode !== 'reopen' || (nextAction.value.trim() && dueOn.value && reopenStatus.value)));
+const ready = computed(() => (props.mode !== 'reopen' || (nextAction.value.trim() && reopenStatus.value)));
 
 async function save() {
     if (processing.value || ! ready.value) {
@@ -98,7 +94,7 @@ async function save() {
     processing.value = true;
     error.value = '';
     const url = `/simple-tasks/${props.task.id}`;
-    const payload = { next_action: nextAction.value.trim() || null, next_action_due_on: dueOn.value || null };
+    const payload = { next_action: nextAction.value.trim() || null };
 
     try {
         if (props.mode === 'move') {
@@ -119,17 +115,6 @@ async function save() {
     }
 }
 
-function setDays(days) {
-    const d = new Date();
-    let left = days;
-    while (left > 0) {
-        d.setDate(d.getDate() + 1);
-        if (d.getDay() !== 0 && d.getDay() !== 6) {
-            left--;
-        }
-    }
-    dueOn.value = `${String(d.getDate()).padStart(2, '0')}.${String(d.getMonth() + 1).padStart(2, '0')}.${d.getFullYear()}`;
-}
 </script>
 
 <template>
@@ -149,15 +134,7 @@ function setDays(days) {
             <datalist id="request-next-actions">
                 <option v-for="action in nextActions" :key="action" :value="action" />
             </datalist>
-            <div>
-                <DatePicker v-model="dueOn" label="Due on" />
-                <div class="mt-1 flex flex-wrap gap-1 text-xs">
-                    <button type="button" class="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50" @click="dueOn = today()">Today</button>
-                    <button type="button" class="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50" @click="setDays(1)">Next business day</button>
-                    <button type="button" class="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50" @click="setDays(2)">In 2 business days</button>
-                    <button type="button" class="rounded border border-gray-300 px-2 py-0.5 hover:bg-gray-50" @click="setDays(5)">In a week</button>
-                </div>
-            </div>
+            <p class="text-xs text-gray-500">Due 24 hours after this change. Every action on the request moves it again.</p>
         </div>
         <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
     </ConfirmDialog>

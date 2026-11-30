@@ -23,7 +23,7 @@ import { useRequestViewing } from '../../composables/useRequestViewing.js';
 import RequestDialogs from './RequestDialogs.vue';
 import { useRequestActions } from '../../composables/useRequestActions.js';
 import { requestStatusClass } from './statusClass.js';
-import { BOOKING_PENDING, IN_CONVERSATION, LOST, NEW, OFFER_SENT, WON, dueClass, dueText, isSupport, money, today } from './requestFlow.js';
+import { BOOKING_PENDING, IN_CONVERSATION, LOST, NEW, OFFER_SENT, WON, dueClass, dueText, isSupport, money } from './requestFlow.js';
 import PrepareOfferDialog from './PrepareOfferDialog.vue';
 import CopyButton from '../../components/CopyButton.vue';
 import DestinationsSection from './DestinationsSection.vue';
@@ -155,12 +155,12 @@ const canChange = computed(() => auth.can('simpleTasks.changeStatus'));
 const statusById = (id) => options.value.statuses.find((x) => x.id === id) ?? { id, name: '' };
 const busy = ref(false);
 
-// Customer replied about the current offer: keep it in Offer sent, next action "Reply to customer" today.
+// Customer replied about the current offer: keep it in Offer sent, next action "Reply to customer".
 async function replyQuestion() {
     if (busy.value) return;
     busy.value = true;
     try {
-        await api.put(`/simple-tasks/${task.value.id}/follow-up`, { next_action: 'Reply to customer', next_action_due_on: today() });
+        await api.put(`/simple-tasks/${task.value.id}/follow-up`, { next_action: 'Reply to customer' });
         await api.put(`/simple-tasks/${task.value.id}/reply`, { pending: false });
         await load();
     } finally {
@@ -545,7 +545,7 @@ async function saveEdit() {
                         <div v-if="! finished" class="rounded border border-gray-200 px-3 py-2">
                             <p class="text-xs uppercase text-gray-400">Next action</p>
                             <p class="mt-0.5 font-medium text-gray-900">{{ task.next_action || '—' }}</p>
-                            <p v-if="task.next_action_due_on" class="mt-1"><span class="rounded px-1.5 py-0.5 text-xs font-medium" :class="dueClass(task)">{{ dueText(task) }} · {{ task.next_action_due_on }}</span></p>
+                            <p v-if="task.next_action_due_at" class="mt-1"><span class="rounded px-1.5 py-0.5 text-xs font-medium" :class="dueClass(task)">{{ dueText(task) }}</span></p>
                             <button v-if="canChange" type="button" class="mt-1 text-xs text-red-600 hover:underline" @click="actions.dialogs.followUp = task">Change next action / date</button>
                         </div>
 

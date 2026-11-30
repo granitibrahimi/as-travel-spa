@@ -5,21 +5,17 @@ import ConfirmDialog from '../../components/ConfirmDialog.vue';
 import InputText from '../../components/Form/InputText.vue';
 import Select from '../../components/Form/Select.vue';
 import Textarea from '../../components/Form/Textarea.vue';
-import DatePicker from '../../components/Form/DatePicker.vue';
 import { BOOKING_PENDING, RESERVATION_SUPPORT, fieldErrors, firstError } from './requestFlow.js';
 
 /**
  * Record a priced offer sent to the customer: the agent pastes it as sent,
  * with which option it is and its price. Every offer stays on the same card.
- * A sales request moves to Offer sent with a follow-up date (suggested two
- * business days later; set it to the quote expiry, a booking hold, or the
- * date agreed with the customer).
+ * A sales request moves to Offer sent with "Follow up on offer", due 24
+ * hours later (like every action).
  */
 const props = defineProps({
     show: { type: Boolean, default: false },
     task: { type: Object, default: null },
-    // Suggested follow-up (options.offer_follow_up_on).
-    followUpOn: { type: String, default: '' },
 });
 
 const emit = defineEmits(['saved', 'cancel']);
@@ -28,7 +24,6 @@ const offerText = ref('');
 const label = ref('');
 const price = ref('');
 const currency = ref('EUR');
-const followUp = ref('');
 const errors = ref({});
 const error = ref('');
 const processing = ref(false);
@@ -39,7 +34,6 @@ watch(() => props.show, (open) => {
         label.value = '';
         price.value = '';
         currency.value = 'EUR';
-        followUp.value = props.followUpOn;
         errors.value = {};
         error.value = '';
     }
@@ -65,7 +59,6 @@ async function save() {
             label: label.value.trim() || null,
             price: price.value === '' ? null : String(price.value).replace(',', '.'),
             currency: currency.value,
-            follow_up_on: movesCard.value ? (followUp.value || null) : null,
         });
         emit('saved');
     } catch (e) {
@@ -85,7 +78,7 @@ async function save() {
         :show="show"
         size="lg"
         :title="task ? `Offer ${number} for #${task.id}` : 'Add offer'"
-        :message="task ? `${task.customer_name}: paste the offer exactly as you sent it.${movesCard ? ' The request moves to Offer sent and comes back to you on the follow-up date.' : ''}` : ''"
+        :message="task ? `${task.customer_name}: paste the offer exactly as you sent it.${movesCard ? ' The request moves to Offer sent.' : ''}` : ''"
         confirm-label="Save offer"
         :processing="processing"
         :confirm-disabled="! ready"
@@ -101,10 +94,7 @@ async function save() {
                 <Select v-model="currency" label="Currency" :options="['EUR', 'USD', 'CHF', 'GBP'].map((c) => ({ value: c, label: c }))" :placeholder="null" />
             </div>
             <Textarea v-model="offerText" label="Offer sent to the customer *" :rows="9" placeholder="Paste the offer text here…" :error="errors.offer_text" />
-            <div v-if="movesCard" class="sm:w-60">
-                <DatePicker v-model="followUp" label="Follow up on" />
-                <p class="mt-1 text-xs text-gray-400">Suggested: two business days. Change it for quote expiry, a booking hold, an urgent departure or the date agreed with the customer.</p>
-            </div>
+            <p v-if="movesCard" class="text-xs text-gray-500">The request moves to Offer sent with "Follow up on offer", due 24 hours from now.</p>
         </div>
         <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
     </ConfirmDialog>

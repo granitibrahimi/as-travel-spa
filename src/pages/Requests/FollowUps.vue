@@ -41,7 +41,7 @@ watch(agent, (value) => {
 const agentOptions = computed(() => (actions.options.value.agents ?? []).map((a) => ({ value: a.id, label: a.name })));
 
 const sections = computed(() => [
-    { key: 'overdue', title: 'Overdue', hint: 'Past their due date, oldest first', tone: 'text-red-700', tasks: data.value?.overdue ?? [] },
+    { key: 'overdue', title: 'Overdue', hint: 'No action for more than 24 hours, oldest first', tone: 'text-red-700', tasks: data.value?.overdue ?? [] },
     { key: 'today', title: 'Due today', hint: 'Next action due today', tone: 'text-amber-700', tasks: data.value?.today ?? [] },
     { key: 'replies', title: 'Customer replied', hint: 'Nothing due yet, but the customer wrote back', tone: 'text-blue-700', tasks: data.value?.replies ?? [] },
 ]);
@@ -96,7 +96,7 @@ onBeforeUnmount(() => {
 
         <template v-else>
             <p v-if="data.total === 0" class="rounded-lg border border-gray-200 bg-white p-8 text-center text-sm text-gray-500">
-                Nothing due. Requests come back here on their next action's due date, or when the customer replies.
+                Nothing due. A request comes back here when 24 hours pass without an action on it, or when the customer replies.
             </p>
 
             <section v-for="section in sections.filter((s) => s.tasks.length)" :key="section.key" class="mb-6">

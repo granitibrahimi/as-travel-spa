@@ -16,19 +16,25 @@ export const SUPPORT = 2;
 export const isSupport = (task) => (task?.kind?.id ?? SALES) === SUPPORT;
 export const isFinished = (task) => Boolean(task?.status?.finished);
 
-/** Short text for the next action and when it is due ("Follow up on offer · overdue 02.12"). */
+/**
+ * When the next action is due: always 24 hours after the last action
+ * (next_action_due_at, "d.m.Y H:i"). "Overdue · 29.11 14:05", "Due today
+ * 18:30", "Due 01.12 09:10".
+ */
 export function dueText(task) {
-    if (! task?.next_action_due_on) {
+    const due = task?.next_action_due_at;
+    if (! due) {
         return '';
     }
-    const day = task.next_action_due_on.slice(0, 5);
+    const day = due.slice(0, 5);
+    const time = due.slice(11, 16);
     if (task.due_state === 'overdue') {
-        return `Overdue · ${day}`;
+        return `Overdue · ${day} ${time}`;
     }
     if (task.due_state === 'today') {
-        return 'Due today';
+        return `Due today ${time}`;
     }
-    return `Due ${day}`;
+    return `Due ${day} ${time}`;
 }
 
 /** Colours of the due chip: red when overdue, amber today, grey later. */

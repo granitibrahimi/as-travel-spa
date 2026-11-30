@@ -83,9 +83,9 @@ function open(event, task) {
 
         <p v-if="task.offers_count" class="mt-1 text-xs"><span class="rounded bg-green-50 px-1.5 py-0.5 text-green-700">{{ task.offers_count }} {{ task.offers_count === 1 ? 'offer' : 'offers' }} sent</span></p>
 
-        <div v-if="task.assigned_to && (task.next_action || task.next_action_due_on) && ! task.status.finished" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
+        <div v-if="(task.next_action || task.next_action_due_at) && ! task.status.finished" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded bg-gray-50 px-2 py-1 text-xs">
             <span class="font-medium text-gray-700">{{ task.next_action || 'Next action' }}</span>
-            <span v-if="task.next_action_due_on" class="rounded px-1.5 py-0.5 font-medium" :class="dueClass(task)">{{ dueText(task) }}</span>
+            <span v-if="task.next_action_due_at" class="rounded px-1.5 py-0.5 font-medium" :class="dueClass(task)">{{ dueText(task) }}</span>
         </div>
 
         <div class="mt-2 flex items-center justify-between gap-2 text-xs text-gray-400">
