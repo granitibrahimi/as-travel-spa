@@ -19,7 +19,7 @@ import PaymentActions from './Actions.vue';
 const notifications = useNotificationsStore();
 
 const { filters, applied, response: apiResponse, loading, apply, clear, goToPage, reload } = useListFilters(
-    { q: '', open: false },
+    { q: '', open: false, pending: false },
     async (params, { signal }) => castPaginated((await api.get('/suppliers/payments', { params, signal })).data),
 );
 const downloading = ref(false);
@@ -61,6 +61,7 @@ function onPaymentDeleted() {
             <form class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="apply">
                 <input v-model="filters.q" type="text" placeholder="Gen ID, transaction #, reference, amount, supplier…" class="w-full rounded border border-gray-300 px-3 py-1.5 text-sm focus:border-red-500 focus:ring-1 focus:ring-red-500 sm:w-72">
                 <NiceCheckbox v-model="filters.open" label="Open only" @update:model-value="apply" />
+                <NiceCheckbox v-model="filters.pending" label="Pending only" @update:model-value="apply" />
                 <button type="submit" class="rounded bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700">Search</button>
                 <button type="button" class="rounded border border-gray-300 px-3 py-1.5 text-sm hover:bg-gray-50" @click="clear">Clear</button>
                 <Button type="button" class="ml-auto" :loading="downloading" @click="downloadExcel">
@@ -91,6 +92,7 @@ function onPaymentDeleted() {
                         <tr v-for="payment in (loading ? [] : apiResponse?.data ?? [])" :key="payment.id" class="hover:bg-gray-50">
                             <td class="border border-gray-300 px-2 py-2 font-medium">
                                 <RouterLink :to="routeUrl('supplierPayments.show', payment.id)" class="text-red-600 hover:underline">{{ payment.gen_id }}</RouterLink>
+                                <span v-if="payment.status === 2" class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 text-xs font-medium text-amber-800">Pending</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">{{ payment.supplier?.name ?? '—' }}</td>
                             <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(payment.amount) }}</td>
@@ -125,6 +127,7 @@ function onPaymentDeleted() {
             :show="Boolean(selected)"
             @close="selected = null"
             @deleted="onPaymentDeleted"
+            @approved="reload"
         />
     </AppLayout>
 </template>

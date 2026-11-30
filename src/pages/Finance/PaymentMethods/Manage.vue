@@ -29,6 +29,7 @@ const form = reactive({
     outgoing: false,
     allow_withdraw: false,
     allow_deposit: false,
+    in_invoice: false,
 });
 const formOptions = useFormOptionsStore();
 const types = computed(() => toOptions(formOptions.paymentMethodTypes));
@@ -52,6 +53,7 @@ onMounted(async () => {
             outgoing: method.outgoing ?? false,
             allow_withdraw: method.allow_withdraw ?? false,
             allow_deposit: method.allow_deposit ?? false,
+            in_invoice: method.in_invoice ?? false,
         });
     } else {
         form.type = types.value[0]?.value ?? null;
@@ -106,7 +108,11 @@ async function submit() {
                     <NiceCheckbox v-model="form.outgoing" label="Outgoing" />
                     <NiceCheckbox v-model="form.allow_deposit" label="Allow deposit" />
                     <NiceCheckbox v-model="form.allow_withdraw" label="Allow withdraw" />
+                    <NiceCheckbox v-model="form.in_invoice" label="In invoice" />
                 </div>
+                <p class="mt-2 text-xs text-gray-500">
+                    In invoice: agents can pick this method per ticket when creating an invoice (with the bill file); a pending supplier payment is then created and linked to the bill.
+                </p>
             </FullWidthBox>
 
             <footer class="flex items-center justify-end gap-3 rounded-lg border border-gray-200 bg-white px-6 py-3 shadow-lg">

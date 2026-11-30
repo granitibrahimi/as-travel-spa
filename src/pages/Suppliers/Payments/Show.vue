@@ -98,6 +98,9 @@ async function confirmUnlinkAll() {
 const rows = computed(() => payment.value ? [
     ['Amount', money(payment.value.amount)],
     ['Open amount', money(payment.value.open_amount)],
+    ['Status', payment.value.status === 2
+        ? 'Pending (paid on invoice create, waiting for finance approval)'
+        : (payment.value.approved_by ? `Approved by ${payment.value.approved_by} on ${payment.value.approved_at}` : 'Approved')],
     ['Payment method', payment.value.payment_method],
     ['Date', payment.value.on_date],
     ['Transaction #', payment.value.transaction_nr],
@@ -143,6 +146,10 @@ function onDeleted() {
                     </tbody>
                 </table>
 
+                <p v-if="payment.status === 2" class="mt-3 rounded bg-amber-50 px-3 py-2 text-sm text-amber-800">
+                    This payment is pending. Someone from finance needs to approve it (Actions, Approve payment).
+                </p>
+
                 <template #footer>
                     <RouterLink :to="routeUrl('supplierPayments.list')" class="rounded border border-gray-300 px-3 py-1 text-sm hover:bg-gray-50">Back</RouterLink>
                 </template>
@@ -186,6 +193,7 @@ function onDeleted() {
             @close="actionsOpen = false"
             @add-document="documentsBox?.openUpload()"
             @deleted="onDeleted"
+            @approved="load"
         />
 
         <UnlinkConfirmDialog

@@ -23,6 +23,8 @@ import ConfirmDialog from '../../../components/ConfirmDialog.vue';
 //   - Journal slug is `supplier-payment` (AccountTransactionType::SUPPLIER_PAYMENT->slug()).
 //   - Change supplier: PUT /suppliers/payments/{id}/supplier { supplier_id },
 //     perm supplierPayments.changeSupplier (422 while the payment is linked).
+//   - Approve: PUT /suppliers/payments/{id}/approve, perm supplierPayments.approve,
+//     only for a pending payment (status 2, created on invoice create).
 const props = defineProps({
     payment: { type: Object, default: null },
     show: { type: Boolean, default: false },
@@ -33,7 +35,7 @@ const props = defineProps({
     showAddDocument: { type: Boolean, default: false },
 });
 
-const emit = defineEmits(['close', 'deleted', 'addDocument']);
+const emit = defineEmits(['close', 'deleted', 'addDocument', 'approved']);
 
 const auth = useAuthStore();
 const router = useRouter();
@@ -49,6 +51,9 @@ const groups = computed(() => {
     const result = [];
 
     const record = [
+        ...(payment.status === PENDING
+            ? [{ label: 'Approve payment', action: () => (toApprove.value = payment), can: 'supplierPayments.approve' }]
+            : []),
         ...(props.showViewAction
             ? [{ label: 'View', to: routeUrl('supplierPayments.show', payment.id), can: 'supplierPayments.show' }]
             : []),
@@ -88,6 +93,28 @@ const groups = computed(() => {
 
 const toDelete = ref(null);
 const deleting = ref(false);
+
+const PENDING = 2;
+const toApprove = ref(null);
+const approving = ref(false);
+
+async function confirmApprove() {
+    if (approving.value || !toApprove.value) {
+        return;
+    }
+
+    approving.value = true;
+
+    try {
+        const approved = toApprove.value;
+        await api.put(`/suppliers/payments/${approved.id}/approve`);
+        toApprove.value = null;
+        emit('approved', approved);
+        emit('close');
+    } finally {
+        approving.value = false;
+    }
+}
 
 async function confirmDelete() {
     if (deleting.value || !toDelete.value) {
@@ -167,6 +194,16 @@ const dangerClass = 'block w-full rounded border border-red-200 px-3 py-2 text-l
         :processing="deleting"
         @confirm="confirmDelete"
         @cancel="toDelete = null"
+    />
+
+    <ConfirmDialog
+        :show="Boolean(toApprove)"
+        title="Approve payment?"
+        :message="toApprove ? `Payment ${toApprove.gen_id} was paid on invoice create and is pending. Approving it confirms the payment and sends it to QuickBooks.` : ''"
+        confirm-label="Yes, approve"
+        :processing="approving"
+        @confirm="confirmApprove"
+        @cancel="toApprove = null"
     />
 
     <ConfirmDialog

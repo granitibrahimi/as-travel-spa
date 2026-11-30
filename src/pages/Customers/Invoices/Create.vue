@@ -47,6 +47,65 @@ function personError(orderIndex, personIndex, field) {
     return errors.value[`orders.${orderIndex}.persons.${personIndex}.${field}`];
 }
 
+// Payment methods marked "In invoice": a ticket already paid with one of them
+// gets a pending supplier payment linked to its bill, plus the bill file.
+const inInvoiceMethodOptions = computed(() => formOptions.paymentMethods
+    .filter((method) => method.in_invoice)
+    .map((method) => ({ value: method.id, label: method.name })));
+
+// One ticket (supplier + TKT number) is one bill, so its payment method and
+// bill file are asked once: on the first person of the ticket, across orders.
+function ticketKey(order, person) {
+    const tkt = String(person.tkt_number ?? '').trim();
+
+    return tkt === '' ? null : `${order.supplier ?? ''}#${tkt}`;
+}
+
+function ticketLead(orderIndex, personIndex) {
+    const order = orders.value[orderIndex];
+    const key = ticketKey(order, order.persons[personIndex]);
+
+    if (key === null) {
+        return order.persons[personIndex];
+    }
+
+    for (const candidateOrder of orders.value) {
+        for (const candidate of candidateOrder.persons) {
+            if (ticketKey(candidateOrder, candidate) === key) {
+                return candidate;
+            }
+        }
+    }
+
+    return order.persons[personIndex];
+}
+
+const isTicketLead = (orderIndex, personIndex) => ticketLead(orderIndex, personIndex) === orders.value[orderIndex].persons[personIndex];
+
+function methodName(id) {
+    return inInvoiceMethodOptions.value.find((option) => option.value === id)?.label ?? '';
+}
+
+function onBillFile(person, event) {
+    person.bill_file = event.target.files?.[0] ?? null;
+}
+
+// Nested payload → multipart FormData with Laravel's bracket keys
+// (orders[0][persons][1][bill_file]). Nulls go as '' (Laravel reads them as null).
+function toFormData(value, formData = new FormData(), prefix = '') {
+    if (value instanceof File) {
+        formData.append(prefix, value);
+    } else if (Array.isArray(value)) {
+        value.forEach((item, index) => toFormData(item, formData, `${prefix}[${index}]`));
+    } else if (value !== null && typeof value === 'object') {
+        Object.entries(value).forEach(([key, item]) => toFormData(item, formData, prefix ? `${prefix}[${key}]` : key));
+    } else {
+        formData.append(prefix, value ?? '');
+    }
+
+    return formData;
+}
+
 const productOptions = computed(() => formOptions.products.map((product) => ({ value: product.id, label: product.name })));
 
 const total = computed(() => orders.value.reduce(
@@ -55,7 +114,7 @@ const total = computed(() => orders.value.reduce(
 ));
 
 function blankPerson() {
-    return { id: null, name_surname: '', sold_value: '', buying_value: '', tkt_number: '' };
+    return { id: null, name_surname: '', sold_value: '', buying_value: '', tkt_number: '', payment_method_id: null, bill_file: null };
 }
 
 function blankOrder() {
@@ -89,6 +148,8 @@ function toEditorOrder(order) {
             sold_value: person.sold_value,
             buying_value: person.buying_value,
             tkt_number: person.tkt_number ?? '',
+            payment_method_id: null,
+            bill_file: null,
         })),
     };
 }
@@ -171,23 +232,37 @@ async function save() {
         const payload = {
             customer_id: route.params.customer,
             customer_department_id: departmentId.value,
-            orders: orders.value.map((order) => ({
+            orders: orders.value.map((order, oi) => ({
                 supplier: order.supplier,
                 product: order.product,
                 destination: order.destination,
                 extra_info: order.extra_info || null,
                 start_date: order.start_date,
                 return_date: order.return_date || null,
-                persons: order.persons.map((person) => ({
-                    name_surname: person.name_surname,
-                    sold_value: person.sold_value,
-                    buying_value: person.buying_value,
-                    tkt_number: person.tkt_number,
-                })),
+                persons: order.persons.map((person, pi) => {
+                    const row = {
+                        name_surname: person.name_surname,
+                        sold_value: person.sold_value,
+                        buying_value: person.buying_value,
+                        tkt_number: person.tkt_number,
+                    };
+
+                    // Payment method + bill file only from the ticket's first person.
+                    if (isTicketLead(oi, pi) && person.payment_method_id) {
+                        row.payment_method_id = person.payment_method_id;
+
+                        if (person.bill_file) {
+                            row.bill_file = person.bill_file;
+                        }
+                    }
+
+                    return row;
+                }),
             })),
         };
 
-        const { data } = await api.post('/customers/invoices', payload);
+        const hasFile = payload.orders.some((order) => order.persons.some((person) => person.bill_file));
+        const { data } = await api.post('/customers/invoices', hasFile ? toFormData(payload) : payload);
         router.push(routeUrl('customerInvoices.show', castMutation(data).id));
     } catch (e) {
         if (e.response?.status === 422) {
@@ -268,10 +343,34 @@ async function save() {
                         <div class="space-y-4">
                             <InputText v-model="person.name_surname" label="Name and surname" :error="personError(oi, pi, 'name_surname')" />
                             <InputText v-model="person.tkt_number" label="TKT Number" :error="personError(oi, pi, 'tkt_number')" />
+                            <template v-if="inInvoiceMethodOptions.length">
+                                <Select
+                                    v-if="isTicketLead(oi, pi)"
+                                    v-model="person.payment_method_id"
+                                    label="Payment method (optional)"
+                                    :options="inInvoiceMethodOptions"
+                                    placeholder="Not paid yet"
+                                    :error="personError(oi, pi, 'payment_method_id')"
+                                />
+                                <p v-else class="text-xs text-gray-500">
+                                    Same ticket as above{{ ticketLead(oi, pi).payment_method_id ? `: paid with ${methodName(ticketLead(oi, pi).payment_method_id)}` : '' }}.
+                                </p>
+                            </template>
                         </div>
                         <div class="space-y-4">
                             <InputNumber v-model="person.sold_value" label="Sold value" :error="personError(oi, pi, 'sold_value')" />
                             <InputNumber v-model="person.buying_value" label="Buying value" :error="personError(oi, pi, 'buying_value')" />
+                            <div v-if="isTicketLead(oi, pi) && person.payment_method_id">
+                                <label class="mb-1 block text-sm font-medium text-gray-700">Bill file (PDF or image) *</label>
+                                <input
+                                    type="file"
+                                    accept=".pdf,.jpg,.jpeg,.png,.webp,.heic,.doc,.docx,.xls,.xlsx"
+                                    class="block w-full rounded border border-gray-300 text-sm file:mr-3 file:border-0 file:bg-gray-100 file:px-3 file:py-2 file:text-sm hover:file:bg-gray-200"
+                                    @change="onBillFile(person, $event)"
+                                >
+                                <p v-if="person.bill_file" class="mt-1 truncate text-xs text-gray-500">{{ person.bill_file.name }}</p>
+                                <p v-if="personError(oi, pi, 'bill_file')" class="mt-1 text-sm text-red-600">{{ personError(oi, pi, 'bill_file') }}</p>
+                            </div>
                         </div>
                         <div class="flex flex-row gap-2 sm:flex-col sm:justify-center">
                             <button

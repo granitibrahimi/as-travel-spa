@@ -48,6 +48,7 @@ const flags = (method) => [
     method.incoming ? 'In' : null,
     method.outgoing ? 'Out' : null,
     method.allow_deposit ? 'Deposit' : null,
+    method.in_invoice ? 'In invoice' : null,
     method.allow_withdraw ? 'Withdraw' : null,
 ].filter(Boolean).join(', ') || '—';
 </script>
