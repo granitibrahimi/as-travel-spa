@@ -57,7 +57,11 @@ export const workspaces = [
                 label: 'Requests',
                 items: [
                     { label: 'Dashboard', to: '/requests/dashboard', canAny: ['simpleTasks.dashboard'] },
+                    { label: 'My Follow-ups', to: '/requests/follow-ups', canAny: ['simpleTasks.receive', 'simpleTasks.list', 'simpleTasks.listAll'] },
                     { label: 'All Requests', to: '/requests', canAny: ['simpleTasks.list', 'simpleTasks.listAll'] },
+                    { label: 'Completed', to: '/requests/completed', canAny: ['simpleTasks.receive', 'simpleTasks.list', 'simpleTasks.listAll'] },
+                    { label: 'Sales Report', to: '/requests/report', can: 'simpleTasks.reports' },
+                    { label: 'Review Old Requests', to: '/requests/review', can: 'simpleTasks.reports' },
                     { label: 'New Request', to: '/requests/create', can: 'simpleTasks.create' },
                 ],
             },

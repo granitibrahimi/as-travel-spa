@@ -19,7 +19,8 @@ import { emptyContactFields, requestPayload } from './customerContact.js';
 const router = useRouter();
 const auth = useAuthStore();
 
-const form = reactive({ ...emptyContactFields(), source: null, type: null, description: '', assigned_to: null, urgent: false, from_flamur: false, from_vesa: false, combo: false, specific_hotel: '' });
+// kind 1 = sales inquiry (New), 2 = known question about a confirmed booking (Reservation support).
+const form = reactive({ ...emptyContactFields(), kind: 1, source: null, type: null, description: '', assigned_to: null, urgent: false, from_flamur: false, from_vesa: false, combo: false, specific_hotel: '' });
 const destinations = ref([]);
 const options = ref({ statuses: [], sources: [], types: [], agents: [], relation_types: [] });
 const errors = ref({});
@@ -62,6 +63,7 @@ async function submit() {
     try {
         const { data } = await api.post('/simple-tasks', {
             ...requestPayload(form, options.value.sources),
+            kind: form.kind,
             parent_destination_ids: destinations.value.map((d) => d.id),
         });
         router.push(routeUrl('simpleTasks.show', castMutation(data).id));
@@ -86,6 +88,14 @@ async function submit() {
                 <div class="space-y-4">
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                         <Select v-model="form.source" label="Source *" :options="sourceOptions" :error="errors.source" />
+                        <div>
+                            <span class="mb-1 block text-sm font-medium text-gray-700">What is it?</span>
+                            <div class="flex gap-2">
+                                <button type="button" class="flex-1 rounded border px-3 py-1.5 text-sm" :class="form.kind === 1 ? 'border-red-500 bg-red-50 font-medium text-red-700' : 'border-gray-300 hover:bg-gray-50'" @click="form.kind = 1">New trip inquiry</button>
+                                <button type="button" class="flex-1 rounded border px-3 py-1.5 text-sm" :class="form.kind === 2 ? 'border-cyan-600 bg-cyan-50 font-medium text-cyan-800' : 'border-gray-300 hover:bg-gray-50'" @click="form.kind = 2">Help with a confirmed booking</button>
+                            </div>
+                            <p class="mt-1 text-xs text-gray-400">{{ form.kind === 1 ? 'Starts in New. A returning customer\'s new trip is a new inquiry too.' : 'Goes straight to Reservation support (baggage, documents, date change, cancellation).' }}</p>
+                        </div>
                     </div>
                     <CustomerSection :form="form" :errors="errors" :sources="options.sources" :relation-types="options.relation_types ?? []" />
                 </div>
