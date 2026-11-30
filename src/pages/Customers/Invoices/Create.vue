@@ -49,8 +49,10 @@ function personError(orderIndex, personIndex, field) {
 
 // Payment methods marked "In invoice": a ticket already paid with one of them
 // gets a pending supplier payment linked to its bill, plus the bill file.
-const inInvoiceMethodOptions = computed(() => formOptions.paymentMethods
-    .filter((method) => method.in_invoice)
+// Loaded live from the API (not the cached form options), so a method ticked
+// "In invoice" shows up right away.
+const inInvoiceMethods = ref([]);
+const inInvoiceMethodOptions = computed(() => inInvoiceMethods.value
     .map((method) => ({ value: method.id, label: method.name })));
 
 // One ticket (supplier + TKT number) is one bill, so its payment method and
@@ -156,6 +158,10 @@ function toEditorOrder(order) {
 
 onMounted(async () => {
     orders.value = [blankOrder()];
+
+    api.get('/customers/invoices/payment-methods')
+        .then(({ data }) => { inInvoiceMethods.value = castResource(data) ?? []; })
+        .catch(() => { inInvoiceMethods.value = []; });
 
     try {
         const { data } = await api.get(`/customers/customers/${route.params.customer}`);
