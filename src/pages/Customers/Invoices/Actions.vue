@@ -120,7 +120,7 @@ const groups = computed(() => {
     }
 
     if (auth.canAny(['customerInvoices.delete', 'customerInvoices.deleteOwnWithinTheDay'])) {
-        other.push({ label: 'Delete', danger: true, action: () => (toDelete.value = invoice) });
+        other.push({ label: 'Delete', danger: true, action: () => openDelete(invoice) });
     }
 
     if (other.length) {
@@ -189,6 +189,41 @@ function closeSplitBlocked(openInvoice) {
 // after (the list refetches, the show page navigates away) via `deleted`.
 const toDelete = ref(null);
 const deleting = ref(false);
+// What has to be deleted / unlinked first, in order (from the API), shown in
+// the dialog before confirming. null while loading.
+const deleteSteps = ref(null);
+const deleteMessage = ref('');
+
+// Where each blocking step's transaction opens.
+const STEP_ROUTES = {
+    customer_credit_note: 'customerCreditNotes.show',
+    customer_payment: 'customerPayments.show',
+    customer_reconciliation: 'customerReconciliations.show',
+    supplier_payment: 'supplierPayments.show',
+    supplier_reconciliation: 'supplierReconciliations.show',
+};
+
+const stepLink = (step) => (step.id && STEP_ROUTES[step.type] ? routeUrl(STEP_ROUTES[step.type], step.id) : null);
+
+async function openDelete(invoice) {
+    toDelete.value = invoice;
+    deleteSteps.value = null;
+    deleteMessage.value = '';
+
+    try {
+        const { data } = await api.get(`/customers/invoices/${invoice.id}/delete-blockers`);
+        deleteSteps.value = castResource(data)?.steps ?? [];
+    } catch {
+        // The delete itself still checks and explains (424).
+        deleteSteps.value = [];
+    }
+}
+
+function cancelDelete() {
+    toDelete.value = null;
+    deleteSteps.value = null;
+    deleteMessage.value = '';
+}
 
 async function confirmDelete() {
     if (deleting.value || !toDelete.value) {
@@ -200,9 +235,16 @@ async function confirmDelete() {
     try {
         const removed = toDelete.value;
         await api.delete(`/customers/invoices/${removed.id}`);
-        toDelete.value = null;
+        cancelDelete();
         emit('deleted', removed);
         emit('close');
+    } catch (error) {
+        if (error.response?.status === 424) {
+            deleteSteps.value = error.response.data?.data?.steps ?? [];
+            deleteMessage.value = error.response.data?.message ?? 'This invoice cannot be deleted yet.';
+        } else {
+            throw error;
+        }
     } finally {
         deleting.value = false;
     }
@@ -243,14 +285,29 @@ const dangerClass = 'block w-full rounded border border-red-200 px-3 py-2 text-l
 
     <ConfirmDialog
         :show="Boolean(toDelete)"
-        title="Delete invoice?"
-        :message="toDelete ? `Invoice ${toDelete.gen_id} will be permanently deleted.` : ''"
+        :title="deleteSteps?.length ? 'Invoice cannot be deleted yet' : 'Delete invoice?'"
+        :message="toDelete && ! deleteSteps?.length && ! deleteMessage ? `Invoice ${toDelete.gen_id} will be permanently deleted.` : ''"
         confirm-label="Yes, delete"
         confirm-variant="danger"
+        :confirm-disabled="deleteSteps === null || deleteSteps.length > 0"
         :processing="deleting"
         @confirm="confirmDelete"
-        @cancel="toDelete = null"
-    />
+        @cancel="cancelDelete"
+    >
+        <div class="mt-3">
+        <p v-if="deleteSteps === null" class="text-sm text-gray-500">Checking what is linked to this invoice…</p>
+        <div v-else-if="deleteSteps.length" class="text-sm text-gray-700">
+            <p class="mb-2">Do these first, in this order, then delete the invoice:</p>
+            <ol class="list-decimal space-y-1.5 pl-5">
+                <li v-for="(step, index) in deleteSteps" :key="index">
+                    <RouterLink v-if="stepLink(step)" :to="stepLink(step)" class="text-red-600 hover:underline" @click="cancelDelete(); emit('close')">{{ step.text }}</RouterLink>
+                    <span v-else>{{ step.text }}</span>
+                </li>
+            </ol>
+        </div>
+        <p v-else-if="deleteMessage" class="whitespace-pre-line text-sm text-red-700">{{ deleteMessage }}</p>
+        </div>
+    </ConfirmDialog>
 
     <ConfirmDialog
         :show="Boolean(splitBlockedBy)"
