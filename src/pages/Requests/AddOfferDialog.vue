@@ -2,11 +2,16 @@
 import { computed, ref, watch } from 'vue';
 import api from '../../helpers/api';
 import ConfirmDialog from '../../components/ConfirmDialog.vue';
+import InputText from '../../components/Form/InputText.vue';
+import Select from '../../components/Form/Select.vue';
 import Textarea from '../../components/Form/Textarea.vue';
+import { BOOKING_PENDING, RESERVATION_SUPPORT, fieldErrors, firstError } from './requestFlow.js';
 
 /**
- * Record an offer sent to the customer: the agent pastes it as sent. A
- * request can get several offers; adding one doesn't close it.
+ * Record a priced offer sent to the customer: the agent pastes it as sent,
+ * with which option it is and its price. Every offer stays on the same card.
+ * A sales request moves to Offer sent with "Follow up on offer", due 24
+ * hours later (like every action).
  */
 const props = defineProps({
     show: { type: Boolean, default: false },
@@ -16,18 +21,28 @@ const props = defineProps({
 const emit = defineEmits(['saved', 'cancel']);
 
 const offerText = ref('');
+const label = ref('');
+const price = ref('');
+const currency = ref('EUR');
+const errors = ref({});
 const error = ref('');
 const processing = ref(false);
 
 watch(() => props.show, (open) => {
     if (open) {
         offerText.value = '';
+        label.value = '';
+        price.value = '';
+        currency.value = 'EUR';
+        errors.value = {};
         error.value = '';
     }
 });
 
 const ready = computed(() => offerText.value.trim().length > 0);
 const number = computed(() => (props.task?.offers_count ?? props.task?.offers?.length ?? 0) + 1);
+// Booking pending / support requests keep their stage when an offer is added.
+const movesCard = computed(() => ! [BOOKING_PENDING, RESERVATION_SUPPORT].includes(props.task?.status?.id) && ! props.task?.status?.finished);
 
 async function save() {
     if (! ready.value || processing.value) {
@@ -35,16 +50,23 @@ async function save() {
     }
 
     processing.value = true;
+    errors.value = {};
     error.value = '';
 
     try {
-        await api.post(`/simple-tasks/${props.task.id}/offers`, { offer_text: offerText.value.trim() });
+        await api.post(`/simple-tasks/${props.task.id}/offers`, {
+            offer_text: offerText.value.trim(),
+            label: label.value.trim() || null,
+            price: price.value === '' ? null : String(price.value).replace(',', '.'),
+            currency: currency.value,
+        });
         emit('saved');
     } catch (e) {
         if (e.response?.status !== 422 && e.response?.status !== 403) {
             throw e;
         }
-        error.value = Object.values(e.response?.data?.errors ?? {})[0]?.[0] ?? e.response?.data?.message ?? 'Could not save the offer.';
+        errors.value = fieldErrors(e);
+        error.value = firstError(e, 'Could not save the offer.');
     } finally {
         processing.value = false;
     }
@@ -56,15 +78,23 @@ async function save() {
         :show="show"
         size="lg"
         :title="task ? `Offer ${number} for #${task.id}` : 'Add offer'"
-        :message="task ? `${task.customer_name}: paste the offer exactly as you sent it. The request stays open, so you can send more offers and close it when you are done.` : ''"
+        :message="task ? `${task.customer_name}: paste the offer exactly as you sent it.${movesCard ? ' The request moves to Offer sent.' : ''}` : ''"
         confirm-label="Save offer"
         :processing="processing"
         :confirm-disabled="! ready"
         @confirm="save"
         @cancel="emit('cancel')"
     >
-        <div class="mt-4">
-            <Textarea v-model="offerText" label="Offer sent to the customer *" :rows="10" placeholder="Paste the offer text here…" />
+        <div class="mt-4 space-y-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-4">
+                <div class="sm:col-span-2">
+                    <InputText v-model="label" label="Which option" placeholder="e.g. Option B · Rixos 5* AI" maxlength="255" :error="errors.label" />
+                </div>
+                <InputText v-model="price" label="Price" inputmode="decimal" placeholder="1240" :error="errors.price" />
+                <Select v-model="currency" label="Currency" :options="['EUR', 'USD', 'CHF', 'GBP'].map((c) => ({ value: c, label: c }))" :placeholder="null" />
+            </div>
+            <Textarea v-model="offerText" label="Offer sent to the customer *" :rows="9" placeholder="Paste the offer text here…" :error="errors.offer_text" />
+            <p v-if="movesCard" class="text-xs text-gray-500">The request moves to Offer sent with "Follow up on offer", due 24 hours from now.</p>
         </div>
         <p v-if="error" class="mt-2 text-xs text-red-600">{{ error }}</p>
     </ConfirmDialog>

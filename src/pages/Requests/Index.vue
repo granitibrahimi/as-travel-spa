@@ -20,13 +20,14 @@ import DropdownMenu from '../../components/DropdownMenu.vue';
 import ApiPagination from '../../components/ApiPagination.vue';
 import Loader from '../../components/Loader.vue';
 import { requestStatusClass } from './statusClass.js';
+import { dueClass, dueText } from './requestFlow.js';
 
 const auth = useAuthStore();
 
 const options = ref({ statuses: [], sources: [], types: [], agents: [] });
 
 const { filters, applied, response: apiResponse, loading, apply, clear, goToPage, reload } = useListFilters(
-    { q: '', status: 'active', assigned_to: '', source: [], date_from: '', date_to: '', spam: '', type: '', mine: false },
+    { q: '', status: 'active', kind: '', due: '', assigned_to: '', source: [], date_from: '', date_to: '', spam: '', type: '', mine: false },
     async (params, { signal }) => castPaginated((await api.get('/simple-tasks', { params, signal })).data),
 );
 
@@ -76,6 +77,7 @@ function onDeleted() {
                             <th class="border border-gray-300 px-2 py-2">Source</th>
                             <th class="border border-gray-300 px-2 py-2">Destinations</th>
                             <th class="border border-gray-300 px-2 py-2 text-center" style="width: 120px;">Status</th>
+                            <th class="border border-gray-300 px-2 py-2">Next action</th>
                             <th class="border border-gray-300 px-2 py-2">Assigned to</th>
                             <th class="border border-gray-300 px-2 py-2 whitespace-nowrap" style="width: 140px;">Created</th>
                             <th class="border border-gray-300 px-2 py-2 text-center" style="width: 80px;">Actions</th>
@@ -83,10 +85,10 @@ function onDeleted() {
                     </thead>
                     <tbody>
                         <tr v-if="loading || ! apiResponse">
-                            <td colspan="10" class="border border-gray-300 px-2 py-2"><Loader /></td>
+                            <td colspan="11" class="border border-gray-300 px-2 py-2"><Loader /></td>
                         </tr>
                         <tr v-else-if="apiResponse.data.length === 0">
-                            <td colspan="10" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No requests found.</td>
+                            <td colspan="11" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No requests found.</td>
                         </tr>
                         <tr
                             v-for="task in (loading ? [] : apiResponse?.data ?? [])"
@@ -111,6 +113,14 @@ function onDeleted() {
                             <td class="border border-gray-300 px-2 py-2 text-center">
                                 <span class="rounded px-2 py-0.5 text-xs font-medium" :class="requestStatusClass(task.status)">{{ task.status.name }}</span>
                                 <span v-if="task.offers_count" class="mt-1 block text-[11px] text-green-700">{{ task.offers_count }} {{ task.offers_count === 1 ? 'offer' : 'offers' }} sent</span>
+                            </td>
+                            <td class="border border-gray-300 px-2 py-2">
+                                <template v-if="! task.status.finished && (task.next_action || task.next_action_due_at)">
+                                    <span class="block">{{ task.next_action || '—' }}</span>
+                                    <span v-if="task.next_action_due_at" class="mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium" :class="dueClass(task)">{{ dueText(task) }}</span>
+                                </template>
+                                <span v-else class="text-gray-300">—</span>
+                                <span v-if="task.reply_pending" class="mt-0.5 block text-[11px] font-semibold text-blue-700">Customer replied</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">{{ task.assigned_to?.name ?? '—' }}</td>
                             <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ task.created_at }}</td>

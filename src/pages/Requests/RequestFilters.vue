@@ -32,11 +32,16 @@ const f = props.filters;
 
 const has = (key) => key in f;
 
-const statusOptions = computed(() => [
-    { value: 'active', label: 'Active (not finished)' },
-    { value: 'finished', label: 'Finished' },
-    ...(props.options.statuses ?? []).map((s) => ({ value: String(s.id), label: s.name })),
-]);
+// The board only shows active stages; the list also has the outcomes.
+const statusOptions = computed(() => (props.compact
+    ? (props.options.statuses ?? []).filter((s) => ! s.finished).map((s) => ({ value: String(s.id), label: s.name }))
+    : [
+        { value: 'active', label: 'Active (on the board)' },
+        { value: 'finished', label: 'Completed (any outcome)' },
+        ...(props.options.statuses ?? []).map((s) => ({ value: String(s.id), label: s.finished ? `Completed: ${s.name}` : s.name })),
+    ]));
+
+const kindOptions = computed(() => (props.options.kinds ?? []).map((k) => ({ value: String(k.id), label: k.name })));
 
 const agentOptions = computed(() => [
     { value: 'none', label: 'Not assigned' },
@@ -67,6 +72,12 @@ const typeOptions = computed(() => (props.options.types ?? []).map((t) => ({ val
                     <SourceIcon :source="{ id: option.value, name: option.label }" badge />{{ option.label }}
                 </template>
             </CheckboxDropdown>
+        </div>
+        <div v-if="has('kind')" :class="w('w-40')">
+            <Select v-model="f.kind" :label="label('Kind')" :options="kindOptions" :placeholder="compact ? 'Sales and support' : 'All'" />
+        </div>
+        <div v-if="has('due')" :class="w('w-36')">
+            <Select v-model="f.due" :label="label('Next action')" :options="[{ value: 'overdue', label: 'Overdue' }, { value: 'today', label: 'Due today' }]" :placeholder="compact ? 'Any due date' : 'Any'" />
         </div>
         <div v-if="has('type')" :class="w('w-36')">
             <Select v-model="f.type" :label="label('Type')" :options="typeOptions" :placeholder="all('types')" />

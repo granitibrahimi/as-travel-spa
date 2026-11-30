@@ -20,14 +20,16 @@ import Loader from '../../components/Loader.vue';
 import SourceIcon from './SourceIcon.vue';
 import TypeBadge from './TypeBadge.vue';
 import { useRequestViewing } from '../../composables/useRequestViewing.js';
-import AddOfferDialog from './AddOfferDialog.vue';
+import RequestDialogs from './RequestDialogs.vue';
+import { useRequestActions } from '../../composables/useRequestActions.js';
+import { requestStatusClass } from './statusClass.js';
+import { BOOKING_PENDING, IN_CONVERSATION, LOST, NEW, OFFER_SENT, WON, dueClass, dueText, isSupport, money } from './requestFlow.js';
 import PrepareOfferDialog from './PrepareOfferDialog.vue';
 import CopyButton from '../../components/CopyButton.vue';
 import DestinationsSection from './DestinationsSection.vue';
 import CustomerSection from './CustomerSection.vue';
 import CustomerOverviewDialog from './CustomerOverviewDialog.vue';
 import PersonOverviewDialog from './PersonOverviewDialog.vue';
-import DeleteRequestDialog from './DeleteRequestDialog.vue';
 import SuggestionsBox from '../../components/LinkSuggestions/SuggestionsBox.vue';
 import { contactFieldsFromTask, emptyContactFields, requestPayload } from './customerContact.js';
 
@@ -37,22 +39,20 @@ useRequestViewing(() => route.params.id);
 const auth = useAuthStore();
 const router = useRouter();
 
-// Deleting for good (simpleTasks.delete): back to the list afterwards.
-const deleting = ref(null);
-function onDeleted() {
-    deleting.value = null;
-    router.push(routeUrl('simpleTasks.list'));
-}
-
 const task = ref(null);
-const options = ref({ statuses: [], sources: [], agents: [] });
+
+// Stage, offer, follow-up and outcome dialogs (shared with the board). Deleting goes back to the list.
+const actions = useRequestActions({
+    onSaved: () => load(),
+    onDeleted: () => router.push(routeUrl('simpleTasks.list')),
+});
+const options = actions.options;
 
 const assignee = ref(null);
 const assigning = ref(false);
 const assignError = ref('');
 
 const statusComment = ref('');
-const savingStatus = ref(false);
 
 const editing = ref(false);
 // Customer whose overview popup (invoices, requests, persons) is open.
@@ -107,8 +107,7 @@ async function load() {
 
 onMounted(async () => {
     task.value = null;
-    const [, optionsResponse] = await Promise.all([load(), api.get('/simple-tasks/options')]);
-    options.value = castResource(optionsResponse.data);
+    await Promise.all([load(), actions.loadOptions()]);
 });
 watch(() => route.params.id, () => {
     task.value = null;
@@ -142,31 +141,44 @@ async function saveAssignee() {
     }
 }
 
-// Offers are added one by one (several per request); closing is a status.
-const offerDialog = ref(false);
-// Same, but the pasted text is formatted with AI first.
+// Offers are pasted one by one (several per request, all on this card). Prepare offer formats one with AI first.
 const prepareOfferDialog = ref(false);
 
 async function offerSaved() {
-    offerDialog.value = false;
     prepareOfferDialog.value = false;
     await load();
 }
 
-async function changeStatus(statusId) {
-    if (savingStatus.value || statusId === task.value.status.id) {
-        return;
-    }
+const support = computed(() => isSupport(task.value));
+const finished = computed(() => Boolean(task.value?.status?.finished));
+const canChange = computed(() => auth.can('simpleTasks.changeStatus'));
+const statusById = (id) => options.value.statuses.find((x) => x.id === id) ?? { id, name: '' };
+const busy = ref(false);
 
-    savingStatus.value = true;
-
+// Customer replied about the current offer: keep it in Offer sent, next action "Reply to customer".
+async function replyQuestion() {
+    if (busy.value) return;
+    busy.value = true;
     try {
-        await api.put(`/simple-tasks/${task.value.id}/status`, { status: statusId, comment: statusComment.value || null });
-        statusComment.value = '';
+        await api.put(`/simple-tasks/${task.value.id}/follow-up`, { next_action: 'Reply to customer' });
+        await api.put(`/simple-tasks/${task.value.id}/reply`, { pending: false });
         await load();
     } finally {
-        savingStatus.value = false;
+        busy.value = false;
     }
+}
+
+async function acceptOffer(offer) {
+    actions.dialogs.accept = { ...task.value, offers: offer ? [offer] : task.value.offers };
+}
+
+const supportLabelOptions = computed(() => (options.value.support_labels ?? []).map((l) => ({ value: l.id, label: l.name })));
+const supportLabel = ref(null);
+watch(() => task.value?.support_label?.id ?? null, (value) => { supportLabel.value = value; }, { immediate: true });
+
+async function saveSupportLabel() {
+    await api.put(`/simple-tasks/${task.value.id}/support-label`, { support_label: supportLabel.value || null });
+    await load();
 }
 
 // Spam is a flag (like Urgent), not a status.
@@ -275,13 +287,22 @@ async function saveEdit() {
                             Assigned to:
                             <span class="font-medium" :class="task.assigned_to ? 'text-gray-900' : 'text-red-600'">{{ task.assigned_to?.name ?? 'Nobody yet' }}</span>
                         </span>
-                        <Button v-if="auth.can('simpleTasks.delete')" size="sm" variant="danger" @click="deleting = task">Delete</Button>
+                        <Button v-if="auth.can('simpleTasks.delete')" size="sm" variant="danger" @click="actions.dialogs.deleting = task">Delete</Button>
                     </template>
 
                     <template v-if="! editing">
                         <div v-if="task.spam" class="mb-4 flex items-center gap-2 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
                             <SpamIcon class="h-4 w-4 shrink-0" />
-                            This request is flagged as spam. It keeps its status and doesn't count as waiting.
+                            This request is flagged as spam. It keeps its stage and is left out of the reports.
+                        </div>
+                        <div v-if="task.reply_pending && ! finished" class="mb-4 rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
+                            <p class="font-medium">The customer replied<template v-if="task.reply_at"> ({{ task.reply_at }})</template>. What do they want?</p>
+                            <div v-if="canChange" class="mt-2 flex flex-wrap gap-2">
+                                <Button v-if="task.status.id === OFFER_SENT" size="sm" :disabled="busy" @click="replyQuestion">A question about the offer</Button>
+                                <Button v-if="task.status.id === OFFER_SENT" size="sm" @click="actions.moveTo(task, statusById(IN_CONVERSATION))">Another option</Button>
+                                <Button v-if="[IN_CONVERSATION, OFFER_SENT].includes(task.status.id)" size="sm" @click="acceptOffer(null)">Accepts an offer</Button>
+                                <Button size="sm" @click="actions.setReply(task, false)">Seen, nothing else</Button>
+                            </div>
                         </div>
                         <dl class="space-y-4 text-sm">
                             <!-- Who wrote to us (the person) vs. the customer account they belong to. -->
@@ -371,25 +392,65 @@ async function saveEdit() {
                             <div>
                                 <dt class="flex items-center justify-between text-xs uppercase text-gray-400">
                                     <span>{{ task.offers.length }} {{ task.offers.length === 1 ? 'offer' : 'offers' }} sent</span>
-                                    <span v-if="auth.can('simpleTasks.changeStatus')" class="flex gap-2 normal-case">
+                                    <span v-if="canChange && ! finished && ! support" class="flex gap-2 normal-case">
                                         <Button size="sm" @click="prepareOfferDialog = true">✨ Prepare offer</Button>
-                                        <Button size="sm" variant="primary" @click="offerDialog = true">+ Add offer</Button>
+                                        <Button size="sm" variant="primary" @click="actions.dialogs.offer = task">+ Add offer</Button>
                                     </span>
                                 </dt>
                                 <dd v-if="task.offers.length" class="mt-2 space-y-2">
-                                    <div v-for="(offer, index) in task.offers" :key="offer.id ?? 'legacy'" class="rounded border border-green-200 bg-green-50 p-3">
-                                        <p class="mb-1 flex items-center justify-between gap-2 text-xs text-gray-500">
-                                            <span>Offer {{ index + 1 }}<template v-if="offer.user"> · {{ offer.user }}</template><template v-if="offer.created_at"> · {{ offer.created_at }}</template></span>
-                                            <CopyButton :value="offer.offer_text" />
+                                    <div v-for="(offer, index) in task.offers" :key="offer.id ?? 'legacy'" class="rounded border p-3" :class="offer.accepted_at ? 'border-violet-300 bg-violet-50' : 'border-green-200 bg-green-50'">
+                                        <p class="mb-1 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-500">
+                                            <span>
+                                                <span class="font-semibold text-gray-700">Offer {{ index + 1 }}<template v-if="offer.label"> · {{ offer.label }}</template></span>
+                                                <span v-if="offer.price !== null && offer.price !== undefined" class="ml-1 font-medium text-green-700">{{ money(offer.price, offer.currency) }}</span>
+                                                <template v-if="offer.user"> · {{ offer.user }}</template><template v-if="offer.created_at"> · sent {{ offer.created_at }}</template>
+                                                <span v-if="offer.accepted_at" class="ml-1 rounded bg-violet-600 px-1.5 py-0.5 font-semibold text-white">Accepted {{ offer.accepted_at }}</span>
+                                            </span>
+                                            <span class="flex items-center gap-2">
+                                                <button
+                                                    v-if="canChange && ! offer.accepted_at && [IN_CONVERSATION, OFFER_SENT].includes(task.status.id)"
+                                                    type="button"
+                                                    class="rounded border border-violet-300 bg-white px-2 py-0.5 text-violet-700 hover:bg-violet-100"
+                                                    @click="acceptOffer(offer)"
+                                                >Customer accepted</button>
+                                                <CopyButton :value="offer.offer_text" />
+                                            </span>
                                         </p>
                                         <p class="whitespace-pre-line text-gray-800">{{ offer.offer_text }}</p>
                                     </div>
                                 </dd>
                                 <dd v-else class="mt-1 text-gray-400">No offer sent yet.</dd>
                             </div>
-                            <div v-if="task.finished_at">
-                                <dt class="text-xs uppercase text-gray-400">Finished</dt>
-                                <dd class="mt-1">{{ task.finished_by?.name ?? '—' }} · {{ task.finished_at }}</dd>
+                            <div v-if="task.related_task">
+                                <dt class="text-xs uppercase text-gray-400">Booking</dt>
+                                <dd class="mt-1">
+                                    <RouterLink :to="routeUrl('simpleTasks.show', task.related_task.id)" class="font-medium text-red-600 hover:underline">#{{ task.related_task.id }}</RouterLink>
+                                    <span class="ml-2 rounded px-1.5 py-0.5 text-xs" :class="requestStatusClass(task.related_task.status)">{{ task.related_task.status.name }}</span>
+                                    <span v-if="task.related_task.booking_reference" class="ml-2 text-gray-600">{{ task.related_task.booking_reference }}</span>
+                                </dd>
+                            </div>
+                            <div v-if="task.support_requests?.length">
+                                <dt class="text-xs uppercase text-gray-400">Support requests for this booking</dt>
+                                <dd class="mt-1 space-y-1">
+                                    <div v-for="item in task.support_requests" :key="item.id">
+                                        <RouterLink :to="routeUrl('simpleTasks.show', item.id)" class="font-medium text-red-600 hover:underline">#{{ item.id }}</RouterLink>
+                                        <span class="ml-2 rounded px-1.5 py-0.5 text-xs" :class="requestStatusClass(item.status)">{{ item.status.name }}</span>
+                                        <span class="ml-2 text-gray-600">{{ item.description }}</span>
+                                    </div>
+                                </dd>
+                            </div>
+                            <div v-if="task.outcome" class="rounded border px-3 py-2" :class="task.status.id === WON ? 'border-green-200 bg-green-50' : 'border-gray-200 bg-gray-50'">
+                                <dt class="text-xs uppercase text-gray-500">Outcome: {{ task.status.name }}</dt>
+                                <dd class="mt-1 space-y-0.5">
+                                    <p v-if="task.status.id === WON">
+                                        Booking <span class="font-medium">{{ task.outcome.booking_reference }}</span> · {{ money(task.outcome.sale_value, task.outcome.sale_currency) }}
+                                        · confirmed {{ task.outcome.confirmed_on }}<template v-if="task.outcome.payment_received"> · required payment received</template>
+                                    </p>
+                                    <p v-if="task.status.id === LOST">Reason: <span class="font-medium">{{ task.outcome.lost_reason?.name }}</span></p>
+                                    <p v-if="task.legacy_status && task.status.id === 13" class="text-gray-600">Closed on the old board ("{{ task.legacy_status }}") without an outcome. Not counted in conversion until reviewed.</p>
+                                    <p v-if="task.outcome.note" class="whitespace-pre-line text-gray-700">{{ task.outcome.note }}</p>
+                                    <p class="text-xs text-gray-500">{{ task.finished_by?.name ?? '—' }} · {{ task.finished_at }}</p>
+                                </dd>
                             </div>
                         </dl>
 
@@ -397,7 +458,7 @@ async function saveEdit() {
                             <Textarea v-model="statusComment" label="Comment" :rows="3" maxlength="200" :error="commentError" />
                             <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
                                 <p class="text-xs text-gray-400">
-                                    Saved in the history.<template v-if="auth.can('simpleTasks.changeStatus')"> Changing the status also saves it, together with the change.</template>
+                                    Saved in the history.
                                 </p>
                                 <Button size="sm" variant="primary" :disabled="savingComment || ! statusComment.trim()" @click="saveComment">
                                     {{ savingComment ? 'Saving…' : 'Save comment' }}
@@ -474,23 +535,53 @@ async function saveEdit() {
                     </div>
                 </FullWidthBox>
 
-                <FullWidthBox v-if="auth.can('simpleTasks.changeStatus')" title="Status" :collapsible="false">
-                    <div class="space-y-3">
-                        <div class="flex flex-col gap-2">
-                            <button
-                                v-for="s in options.statuses"
-                                :key="s.id"
-                                type="button"
-                                :disabled="savingStatus || s.id === task.status.id"
-                                class="rounded border px-3 py-2 text-left text-sm disabled:opacity-60"
-                                :class="s.id === task.status.id ? 'border-red-500 bg-red-50 font-medium text-red-700' : 'border-gray-300 hover:bg-gray-50'"
-                                @click="changeStatus(s.id)"
-                            >
-                                {{ s.name }}
-                                <span v-if="s.id === task.status.id" class="text-xs">(current)</span>
-                            </button>
+                <FullWidthBox title="Stage" :collapsible="false">
+                    <div class="space-y-3 text-sm">
+                        <div class="flex flex-wrap items-center gap-2">
+                            <span class="rounded px-2 py-1 text-sm font-semibold" :class="requestStatusClass(task.status)">{{ task.status.name }}</span>
+                            <span class="text-xs text-gray-500">{{ task.kind?.name }}</span>
                         </div>
-                        <p class="text-xs text-gray-400">Closed finishes the request and notifies the responsible agents.</p>
+
+                        <div v-if="! finished" class="rounded border border-gray-200 px-3 py-2">
+                            <p class="text-xs uppercase text-gray-400">Next action</p>
+                            <p class="mt-0.5 font-medium text-gray-900">{{ task.next_action || '—' }}</p>
+                            <p v-if="task.next_action_due_at" class="mt-1"><span class="rounded px-1.5 py-0.5 text-xs font-medium" :class="dueClass(task)">{{ dueText(task) }}</span></p>
+                            <button v-if="canChange" type="button" class="mt-1 text-xs text-red-600 hover:underline" @click="actions.dialogs.followUp = task">Change next action / date</button>
+                        </div>
+
+                        <div v-if="canChange" class="flex flex-col gap-2">
+                            <template v-if="! finished">
+                                <Button v-if="task.status.id === NEW && ! support" variant="primary" @click="actions.startConversation(task)">I replied: start handling</Button>
+                                <Button v-if="task.status.id === NEW && ! support" @click="actions.moveTo(task, statusById(8))">It's about a confirmed booking</Button>
+                                <Button v-if="[NEW, IN_CONVERSATION].includes(task.status.id) && ! support" :variant="task.status.id === IN_CONVERSATION ? 'primary' : 'secondary'" @click="actions.dialogs.offer = task">Offer sent…</Button>
+                                <template v-if="task.status.id === OFFER_SENT">
+                                    <Button @click="actions.dialogs.offer = task">Send a revised offer…</Button>
+                                    <Button @click="actions.moveTo(task, statusById(IN_CONVERSATION))">Wants another option…</Button>
+                                    <Button variant="primary" @click="acceptOffer(null)">Customer accepted…</Button>
+                                </template>
+                                <Button v-if="task.status.id === BOOKING_PENDING" variant="primary" @click="actions.complete(task, WON)">Booking confirmed: Won…</Button>
+                                <Button v-if="task.status.id === BOOKING_PENDING" @click="actions.moveTo(task, statusById(IN_CONVERSATION))">Back to In conversation…</Button>
+                                <Button v-if="support" variant="primary" @click="actions.complete(task)">Resolved…</Button>
+                                <Button v-if="! support" variant="danger" @click="actions.complete(task, LOST)">Lost…</Button>
+                                <button
+                                    type="button"
+                                    class="rounded border px-3 py-2 text-left text-sm"
+                                    :class="task.reply_pending ? 'border-blue-500 bg-blue-50 text-blue-800' : 'border-gray-300 hover:bg-gray-50'"
+                                    @click="actions.setReply(task, ! task.reply_pending)"
+                                >{{ task.reply_pending ? 'Customer replied · click when reviewed' : 'Customer replied (flag for the owner)' }}</button>
+                            </template>
+                            <template v-else>
+                                <Button v-if="task.status.id === 13 && ! support" variant="primary" @click="actions.complete(task, WON)">Record Won…</Button>
+                                <Button v-if="task.status.id === 13 && ! support" @click="actions.complete(task, LOST)">Record Lost…</Button>
+                                <Button @click="actions.dialogs.reopen = task">Reopen…</Button>
+                            </template>
+                            <Button v-if="task.status.id === WON && auth.can('simpleTasks.create')" @click="actions.dialogs.support = task">New support request…</Button>
+                        </div>
+
+                        <div v-if="support && ! finished && canChange" class="border-t border-gray-100 pt-3">
+                            <Select v-model="supportLabel" label="Waiting on" :options="supportLabelOptions" placeholder="Nothing" @update:model-value="saveSupportLabel" />
+                        </div>
+
                         <div class="border-t border-gray-100 pt-3">
                             <button
                                 type="button"
@@ -502,17 +593,16 @@ async function saveEdit() {
                                 <SpamIcon class="h-4 w-4 shrink-0" />
                                 {{ task.spam ? 'Flagged as spam · click to remove' : 'Mark as spam' }}
                             </button>
-                            <p class="mt-1 text-xs text-gray-400">A flag, like Urgent: the status stays. Marking notifies the responsible agents.</p>
+                            <p class="mt-1 text-xs text-gray-400">A flag, like Urgent: the stage stays. Spam is left out of the reports.</p>
                         </div>
                     </div>
                 </FullWidthBox>
             </div>
         </div>
 
-        <AddOfferDialog :show="offerDialog" :task="task" @saved="offerSaved" @cancel="offerDialog = false" />
         <PrepareOfferDialog :show="prepareOfferDialog" :task="task" @saved="offerSaved" @cancel="prepareOfferDialog = false" />
         <CustomerOverviewDialog :customer="overviewCustomer" @close="overviewCustomer = null" />
         <PersonOverviewDialog :person="overviewPerson" @close="overviewPerson = null" />
-        <DeleteRequestDialog :task="deleting" @close="deleting = null" @deleted="onDeleted" />
+        <RequestDialogs :actions="actions" />
     </AppLayout>
 </template>

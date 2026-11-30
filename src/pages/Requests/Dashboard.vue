@@ -1,37 +1,32 @@
 <script setup>
-import { formatPhone } from '../../helpers/phone.js';
-import FromBossBadge from './FromBossBadge.vue';
-import ViewersBadge from './ViewersBadge.vue';
-import SourceIcon from './SourceIcon.vue';
-import TypeBadge from './TypeBadge.vue';
-import SpamBadge from './SpamBadge.vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import api from '../../helpers/api';
 import { routeUrl } from '../../helpers/route.js';
 import { castResource } from '../../types/responses.js';
 import { useAuthStore } from '../../stores/auth';
 import AppLayout from '../../layouts/AppLayout.vue';
-import ConfirmDialog from '../../components/ConfirmDialog.vue';
-import DropdownMenu from '../../components/DropdownMenu.vue';
-import InputText from '../../components/Form/InputText.vue';
-import Select from '../../components/Form/Select.vue';
 import Loader from '../../components/Loader.vue';
 import { requestStatusDotClass } from './statusClass.js';
-import AddOfferDialog from './AddOfferDialog.vue';
 import { getEcho } from '../../helpers/echo';
 import { flip } from '../../composables/useFlip.js';
 import { useListFilters } from '../../composables/useListFilters.js';
 import { useLiveFilters } from '../../composables/useLiveFilters.js';
+import { useRequestActions } from '../../composables/useRequestActions.js';
 import RequestFilters from './RequestFilters.vue';
-import DeleteRequestDialog from './DeleteRequestDialog.vue';
-
-// Status ids from the API's SimpleTaskStatus enum.
-const OPEN = 1;
-const ASSIGNED = 2;
-const IN_PROGRESS = 5;
+import RequestCard from './RequestCard.vue';
+import RequestDialogs from './RequestDialogs.vue';
 
 const REFRESH_MS = 60_000;
+
+// What each column is for, under its title.
+const COLUMN_HINTS = {
+    1: 'Needs review or a first reply',
+    5: 'Collecting details, preparing an offer',
+    6: 'Customer is deciding',
+    7: 'Accepted: securing, payment, confirmation',
+    8: 'Help with a confirmed booking',
+};
 
 const auth = useAuthStore();
 const canAssign = computed(() => auth.can('simpleTasks.assign'));
@@ -40,8 +35,10 @@ const canSeeBoard = computed(() => auth.can('simpleTasks.dashboard'));
 
 const board = ref(null);
 const loading = ref(false);
-const agentOptions = ref([]);
-const options = ref({ statuses: [], sources: [], types: [], agents: [] });
+
+const actions = useRequestActions({ onSaved: (id) => fetchBoard({ quiet: true, highlight: id ? [id] : [] }) });
+const options = actions.options;
+const dialogOpen = computed(() => Object.values(actions.dialogs).some(Boolean));
 
 // Filters (a subset of the list's), applied on the server and kept in the URL.
 // The agent filter is set from the agent cards, not a dropdown.
@@ -114,7 +111,7 @@ function onLiveChange(payload) {
     // A drag or a dialog in progress: the reload happens when it finishes.
     clearTimeout(debounce);
     debounce = setTimeout(() => {
-        if (dragging.value || move.value || moving.value) {
+        if (dragging.value || dialogOpen.value || assigning.value) {
             debounce = setTimeout(() => onLiveChange(payload), 1500);
             return;
         }
@@ -149,8 +146,6 @@ function unsubscribe() {
     live.value = false;
 }
 
-
-
 function toggleAgent(value) {
     filters.assigned_to = agentFilter.value === value ? '' : String(value);
 }
@@ -176,14 +171,12 @@ onMounted(async () => {
     subscribe();
     // Fallback refresh, in case the live connection drops.
     timer = setInterval(() => {
-        if (document.visibilityState === 'visible' && ! dragging.value && ! move.value && ! moving.value) {
+        if (document.visibilityState === 'visible' && ! dragging.value && ! dialogOpen.value && ! assigning.value) {
             fetchBoard({ quiet: true });
         }
     }, REFRESH_MS);
 
-    const { data } = await api.get('/simple-tasks/options');
-    options.value = castResource(data);
-    agentOptions.value = options.value.agents.map((agent) => ({ value: agent.id, label: agent.name }));
+    await actions.loadOptions();
 });
 
 onBeforeUnmount(() => {
@@ -191,22 +184,9 @@ onBeforeUnmount(() => {
     unsubscribe();
 });
 
-// --- Moving requests: drag a card onto a column or an agent ---
+// --- Moving requests: drag a card onto a column (the move asks for what it needs) or onto an agent (assigns, stays in its column) ---
 const dragging = ref(null); // the task being dragged
 const dropTarget = ref(null); // 'status-<id>' | 'agent-<id>' while hovering
-
-function canMoveTo(task, status) {
-    if (! task || task.status.id === status.id) {
-        return false;
-    }
-    if (status.id === OPEN) {
-        return task.assigned_to ? canAssign.value : canChangeStatus.value;
-    }
-    if (status.id === ASSIGNED) {
-        return canAssign.value;
-    }
-    return canChangeStatus.value;
-}
 
 function onDragStart(event, task) {
     dragging.value = task;
@@ -222,178 +202,35 @@ function onDragEnd() {
 function onDropOnColumn(status) {
     const task = dragging.value;
     onDragEnd();
-
-    if (canMoveTo(task, status)) {
-        openMove(task, status);
-    }
+    actions.moveTo(task, status);
 }
 
-function onDropOnAgent(agent) {
+const assigning = ref(false);
+const assignError = ref('');
+
+async function onDropOnAgent(agent) {
     const task = dragging.value;
     onDragEnd();
 
-    if (task && canAssign.value && task.assigned_to?.id !== agent.id) {
-        runMove(task, ASSIGNED, { agentId: agent.id });
-    }
-}
-
-// The move dialog: Assigned asks for the agent, finished statuses take an optional comment.
-const move = ref(null); // { task, status }
-const moveAgent = ref(null);
-const moveComment = ref('');
-const moveError = ref('');
-const moving = ref(false);
-
-function openMove(task, status) {
-    if (status.id === OPEN) {
-        runMove(task, OPEN);
+    if (! task || ! canAssign.value || task.assigned_to?.id === agent.id || assigning.value) {
         return;
     }
 
-    move.value = { task, status };
-    moveAgent.value = task.assigned_to?.id ?? null;
-    moveComment.value = '';
-    moveError.value = '';
-}
-
-// Add an offer from a card (the request stays where it is).
-const offerTask = ref(null);
-
-async function offerSaved() {
-    const id = offerTask.value.id;
-    offerTask.value = null;
-    await fetchBoard({ quiet: true, highlight: [id] });
-}
-
-async function confirmMove() {
-    if (move.value.status.id === ASSIGNED && ! moveAgent.value) {
-        moveError.value = 'Choose an agent.';
-        return;
-    }
-
-    const ok = await runMove(move.value.task, move.value.status.id, {
-        agentId: moveAgent.value,
-        comment: moveComment.value.trim() || null,
-    });
-
-    if (ok) {
-        move.value = null;
-    }
-}
-
-/**
- * Open: unassign (and reopen a finished request). Assigned: assign to the
- * agent (and reopen a finished request). Anything else: change the status.
- */
-async function runMove(task, statusId, { agentId = null, comment = null } = {}) {
-    if (moving.value) {
-        return false;
-    }
-
-    moving.value = true;
-    moveError.value = '';
-
+    assigning.value = true;
     try {
-        const url = `/simple-tasks/${task.id}`;
-
-        if (statusId === OPEN) {
-            if (task.assigned_to) {
-                await api.put(`${url}/assignee`, { assigned_to: null });
-            }
-            // Unassigning only reopens an Assigned request.
-            if (task.status.id !== OPEN && ! (task.status.id === ASSIGNED && task.assigned_to)) {
-                await api.put(`${url}/status`, { status: OPEN });
-            }
-        } else if (statusId === ASSIGNED) {
-            if (task.assigned_to?.id !== agentId) {
-                await api.put(`${url}/assignee`, { assigned_to: agentId });
-            }
-            // Assigning only moves an Open request to Assigned.
-            if (task.status.id !== ASSIGNED && task.status.id !== OPEN) {
-                await api.put(`${url}/status`, { status: ASSIGNED });
-            }
-        } else {
-            await api.put(`${url}/status`, { status: statusId, comment });
-        }
-
-        return true;
+        await api.put(`/simple-tasks/${task.id}/assignee`, { assigned_to: agent.id });
     } catch (error) {
         if (error.response?.status !== 422 && error.response?.status !== 403) {
             throw error;
         }
-        const errors = error.response?.data?.errors ?? {};
-        moveError.value = Object.values(errors)[0]?.[0] ?? error.response?.data?.message ?? 'Could not move the request.';
-        if (! move.value) {
-            move.value = { task, status: { id: statusId, name: 'Move' }, failed: true };
-        }
-        return false;
+        assignError.value = Object.values(error.response?.data?.errors ?? {})[0]?.[0] ?? 'Could not assign the request.';
     } finally {
-        moving.value = false;
+        assigning.value = false;
         await fetchBoard({ quiet: true, highlight: [task.id] });
     }
 }
 
-const statuses = computed(() => (board.value?.columns ?? []).map((column) => column.status));
-
-const cardActions = (task) => [
-    { label: 'View', href: routeUrl('simpleTasks.show', task.id) },
-    ...(canChangeStatus.value && ! task.status.finished ? [{ label: 'Add offer…', action: () => { offerTask.value = task; } }] : []),
-    ...statuses.value
-        .filter((status) => canMoveTo(task, status))
-        .map((status) => ({
-            label: status.id === ASSIGNED ? (task.assigned_to ? 'Reassign…' : 'Assign…') : `Move to ${status.name}`,
-            action: () => openMove(task, status),
-        })),
-    ...(auth.can('simpleTasks.delete') ? [{ label: 'Delete…', danger: true, action: () => { deleting.value = task; } }] : []),
-];
-
-const deleting = ref(null);
-
-function onDeleted() {
-    deleting.value = null;
-    fetchBoard({ quiet: true });
-}
-
-const dialogTitle = computed(() => {
-    if (! move.value) {
-        return '';
-    }
-    if (move.value.failed) {
-        return `Could not update #${move.value.task.id}`;
-    }
-    if (move.value.status.id === ASSIGNED) {
-        return `Assign #${move.value.task.id}`;
-    }
-    return `Move #${move.value.task.id} to ${move.value.status.name}?`;
-});
-
-const dialogMessage = computed(() => {
-    if (! move.value || move.value.failed) {
-        return '';
-    }
-    if (move.value.status.id === ASSIGNED) {
-        return `${move.value.task.customer_name}: the agent gets a notification.`;
-    }
-    if (move.value.status.id === IN_PROGRESS) {
-        return `${move.value.task.customer_name}: you are working on it now.${move.value.task.assigned_to ? '' : ' It is assigned to you.'}`;
-    }
-    return `${move.value.task.customer_name}: this finishes the request and notifies the responsible agents.`;
-});
-
-const router = useRouter();
-
-// Clicking anywhere on a card opens the request, except on its own links,
-// buttons and menu (and not when the user was selecting text).
-const openTask = (event, task) => {
-    if (event.target.closest('a, button, input, textarea, select, [role="menu"], [role="menuitem"]')) return;
-    if (window.getSelection()?.toString()) return;
-    const url = routeUrl('simpleTasks.show', task.id);
-    if (event.metaKey || event.ctrlKey) {
-        window.open(router.resolve(url).href, '_blank');
-        return;
-    }
-    router.push(url);
-};
+const draggable = computed(() => canAssign.value || canChangeStatus.value);
 </script>
 
 <template>
@@ -423,6 +260,8 @@ const openTask = (event, task) => {
                 </span>
                 <span v-if="loading && board" class="text-xs text-gray-400">Refreshing…</span>
                 <RouterLink v-if="auth.can('simpleTasks.create')" :to="routeUrl('simpleTasks.create')" class="inline-block rounded bg-red-600 px-3 py-1.5 text-sm text-white hover:bg-red-700">+ New request</RouterLink>
+                <RouterLink :to="routeUrl('simpleTasks.followUps')" class="inline-block rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-50">My follow-ups</RouterLink>
+                <RouterLink :to="routeUrl('simpleTasks.completed')" class="inline-block rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-50">Completed</RouterLink>
                 <RouterLink :to="routeUrl('simpleTasks.list')" class="inline-block rounded border border-gray-300 bg-white px-3 py-1.5 text-sm hover:bg-gray-50">List view</RouterLink>
             </div>
         </div>
@@ -440,8 +279,8 @@ const openTask = (event, task) => {
                 <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                     <h2 class="text-sm font-semibold uppercase text-gray-600">Agents</h2>
                     <p class="text-xs text-gray-400">
-                        Waiting = assigned, not closed, not spam · Offers / closed / spam since {{ board.finished_from }}
-                        <template v-if="canAssign"> · Drop a card on an agent to assign it</template>
+                        Active = on the board, not spam · Offers / won / lost since {{ board.stats_from }}
+                        <template v-if="canAssign"> · Drop a card on an agent to assign it (it stays in its column)</template>
                     </p>
                 </div>
 
@@ -474,13 +313,14 @@ const openTask = (event, task) => {
                         <span class="block truncate text-sm font-medium text-gray-900">{{ agent.name }}</span>
                         <span class="mt-1 flex items-baseline gap-1">
                             <span :key="agent.waiting" class="inline-block text-2xl font-semibold" :class="[agent.waiting ? 'text-amber-600' : 'text-gray-300', animateCounts && 'count-bump']">{{ agent.waiting }}</span>
-                            <span class="text-xs text-gray-400">waiting</span>
+                            <span class="text-xs text-gray-400">active</span>
+                            <span v-if="agent.overdue" class="ml-1 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700">{{ agent.overdue }} overdue</span>
                         </span>
                         <span class="block text-xs text-gray-500">
                             <template v-if="agent.oldest_waiting_since">Oldest {{ agent.oldest_waiting_since }}</template>
                             <template v-else>Nothing waiting</template>
                         </span>
-                        <span class="block text-xs text-gray-400">{{ agent.offers_sent }} offers · {{ agent.closed ?? 0 }} closed · {{ agent.spam }} spam</span>
+                        <span class="block text-xs text-gray-400">{{ agent.offers_sent }} offers · {{ agent.won ?? 0 }} won · {{ agent.lost ?? 0 }} lost</span>
                     </button>
                 </div>
             </section>
@@ -490,115 +330,52 @@ const openTask = (event, task) => {
                 <button type="button" class="text-red-600 hover:underline" @click="filters.assigned_to = ''">Show everyone</button>
             </p>
 
-            <div ref="boardEl" class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+            <p v-if="assignError" class="mb-3 text-sm text-red-600">{{ assignError }} <button type="button" class="underline" @click="assignError = ''">OK</button></p>
+
+            <!-- Five active columns side by side at desktop width; completed requests live under Completed. -->
+            <div ref="boardEl" class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
                 <section
                     v-for="column in columns"
                     :key="column.status.id"
-                    class="rounded-lg border bg-gray-50 p-3 transition"
+                    class="min-w-0 rounded-lg border bg-gray-50 p-2.5 transition"
                     :class="dropTarget === `status-${column.status.id}` ? 'border-red-400 ring-2 ring-red-200' : 'border-gray-200'"
-                    @dragover.prevent="canMoveTo(dragging, column.status) && (dropTarget = `status-${column.status.id}`)"
+                    @dragover.prevent="actions.canMoveTo(dragging, column.status) && (dropTarget = `status-${column.status.id}`)"
                     @dragleave.self="dropTarget === `status-${column.status.id}` && (dropTarget = null)"
                     @drop.prevent="onDropOnColumn(column.status)"
                 >
-                    <h2 class="mb-1 flex items-center justify-between text-sm font-semibold uppercase text-gray-600">
-                        <span class="flex items-center gap-2">
-                            <span class="inline-block h-2.5 w-2.5 rounded-full" :class="requestStatusDotClass(column.status)" />
-                            {{ column.status.name }}
+                    <h2 class="mb-0.5 flex items-center justify-between gap-2 text-sm font-semibold uppercase text-gray-600">
+                        <span class="flex min-w-0 items-center gap-2 leading-tight">
+                            <span class="inline-block h-2.5 w-2.5 shrink-0 rounded-full" :class="requestStatusDotClass(column.status)" />
+                            <span>{{ column.status.name }}</span>
                         </span>
                         <span :key="column.count" class="rounded bg-gray-200 px-2 py-0.5 text-xs" :class="animateCounts && 'count-bump'">{{ column.count }}</span>
                     </h2>
-                    <p class="mb-3 text-xs text-gray-400">
-                        <template v-if="column.status.finished">
-                            Closed since {{ board.finished_from }}<template v-if="column.total > column.tasks.length"> · latest {{ column.tasks.length }} shown</template>
-                        </template>
-                        <template v-else>Waiting, oldest first</template>
+                    <p class="mb-2.5 text-xs text-gray-400">
+                        {{ COLUMN_HINTS[column.status.id] }}<template v-if="column.total > column.tasks.length"> · first {{ column.tasks.length }} shown</template>
                     </p>
 
                     <p v-if="column.tasks.length === 0" class="py-2 text-center text-xs text-gray-400">No requests.</p>
 
-                    <div class="space-y-3">
-                        <div
+                    <div class="space-y-2.5">
+                        <RequestCard
                             v-for="task in column.tasks"
                             :key="task.id"
+                            :task="task"
+                            :actions="actions.actionsFor(task)"
+                            :draggable-hint="draggable"
                             :data-flip-id="task.id"
                             :data-flip-column="column.status.id"
-                            class="cursor-pointer rounded-lg border bg-white p-3 shadow-sm hover:border-red-200"
-                            @click="openTask($event, task)"
-                            :class="[
-                                (task.from_flamur || task.from_vesa) ? 'border-2 border-red-600 ring-1 ring-red-200' : task.urgent ? 'border-red-300' : 'border-gray-200',
-                                task.spam ? '!border-orange-300 !bg-orange-50' : '',
-                                (canAssign || canChangeStatus) ? 'active:cursor-grabbing' : '',
-                                dragging?.id === task.id ? 'opacity-50 ring-2 ring-red-300' : '',
-                            ]"
-                            :draggable="canAssign || canChangeStatus"
+                            :class="[draggable ? 'active:cursor-grabbing' : '', dragging?.id === task.id ? 'opacity-50 ring-2 ring-red-300' : '']"
+                            :draggable="draggable"
                             @dragstart="onDragStart($event, task)"
                             @dragend="onDragEnd"
-                        >
-                            <div v-if="task.from_flamur || task.from_vesa" class="mb-1.5 flex gap-1"><FromBossBadge :task="task" /></div>
-                            <div class="flex items-start justify-between gap-2">
-                                <RouterLink :to="routeUrl('simpleTasks.show', task.id)" class="font-medium text-gray-900 hover:text-red-600">#{{ task.id }} · {{ task.customer_name }}</RouterLink>
-                                <span class="ml-1 flex shrink-0 gap-1">
-                                    <span v-if="task.urgent" class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Urgent</span>
-                                    <SpamBadge v-if="task.spam" />
-                                </span>
-                                <div class="flex items-center gap-1">
-                                    <span v-if="canAssign || canChangeStatus" class="select-none text-gray-300" title="Drag to move">⠿</span>
-                                    <DropdownMenu :items="cardActions(task)" />
-                                </div>
-                            </div>
-
-                            <ViewersBadge :viewers="task.viewers ?? []" class="mt-1" />
-                            <p class="mt-1 flex items-center gap-2 text-xs text-gray-500">
-                                <SourceIcon :source="task.source" badge />
-                                <span v-if="task.customer_contact" class="truncate">{{ formatPhone(task.customer_contact) }}</span>
-                            </p>
-                            <p v-if="task.type || task.parent_destinations?.length || task.parent_destination || task.specific_hotel || task.combo" class="mt-1 text-xs text-gray-700">
-                                <TypeBadge :type="task.type" class="mr-1" />
-                                <span v-if="task.combo" class="mr-1 rounded bg-indigo-100 px-1 py-0.5 text-[10px] font-semibold uppercase text-indigo-700">Combo</span>
-                                {{ [(task.parent_destinations ?? []).map((d) => d.name).join(', ') || task.parent_destination?.name, task.specific_hotel].filter(Boolean).join(' · ') }}
-                            </p>
-                            <p v-if="task.description" class="mt-1 line-clamp-2 text-xs text-gray-500">{{ task.description }}</p>
-
-                            <p v-if="task.offers_count" class="mt-1 text-xs"><span class="rounded bg-green-50 px-1.5 py-0.5 text-green-700">{{ task.offers_count }} {{ task.offers_count === 1 ? 'offer' : 'offers' }} sent</span></p>
-                            <div class="mt-2 flex items-center justify-between gap-2 text-xs text-gray-400">
-                                <span :title="column.status.finished ? task.finished_at : task.created_at">
-                                    <template v-if="column.status.finished">{{ task.finished_since }}</template>
-                                    <template v-else>{{ task.created_since }}</template>
-                                </span>
-                                <span v-if="task.assigned_to" class="truncate rounded bg-amber-50 px-1.5 py-0.5 text-amber-700">{{ task.assigned_to.name }}</span>
-                                <span v-else-if="! column.status.finished" class="rounded bg-red-50 px-1.5 py-0.5 text-red-600">Not assigned</span>
-                            </div>
-                        </div>
+                        />
                     </div>
                 </section>
             </div>
         </template>
 
-        <AddOfferDialog :show="Boolean(offerTask)" :task="offerTask" @saved="offerSaved" @cancel="offerTask = null" />
-
-        <ConfirmDialog
-            :show="Boolean(move)"
-            :title="dialogTitle"
-            :message="dialogMessage"
-            :confirm-label="move?.failed ? 'OK' : (move?.status.id === ASSIGNED ? 'Assign' : `Move to ${move?.status.name}`)"
-            :confirm-variant="'primary'"
-            :processing="moving"
-            @confirm="move?.failed ? (move = null) : confirmMove()"
-            @cancel="move = null"
-        >
-            <div v-if="move && ! move.failed" class="mt-3">
-                <Select
-                    v-if="move.status.id === ASSIGNED"
-                    v-model="moveAgent"
-                    label="Agent *"
-                    :options="agentOptions"
-                    placeholder="Choose an agent"
-                />
-                <InputText v-else v-model="moveComment" label="Comment (optional)" maxlength="200" />
-            </div>
-            <p v-if="moveError" class="mt-2 text-xs text-red-600">{{ moveError }}</p>
-        </ConfirmDialog>
-        <DeleteRequestDialog :task="deleting" @close="deleting = null" @deleted="onDeleted" />
+        <RequestDialogs :actions="actions" />
     </AppLayout>
 </template>
 

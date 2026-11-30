@@ -16,6 +16,10 @@ const SupportCreate = () => import('../../pages/Support/Create.vue');
 const SupportShow = () => import('../../pages/Support/Show.vue');
 const RequestsIndex = () => import('../../pages/Requests/Index.vue');
 const RequestsDashboard = () => import('../../pages/Requests/Dashboard.vue');
+const RequestsFollowUps = () => import('../../pages/Requests/FollowUps.vue');
+const RequestsCompleted = () => import('../../pages/Requests/Completed.vue');
+const RequestsReport = () => import('../../pages/Requests/Report.vue');
+const RequestsLegacyReview = () => import('../../pages/Requests/LegacyReview.vue');
 const RequestsCreate = () => import('../../pages/Requests/Create.vue');
 const RequestsShow = () => import('../../pages/Requests/Show.vue');
 const WhatsappIndex = () => import('../../pages/Whatsapp/Index.vue');
@@ -32,6 +36,10 @@ export default [
     { path: '/tasks/:taskId/offer-requests/:offerRequestId/offers/:offerId', name: 'taskRequestOffers.show', component: TaskOfferShow },
     { path: '/requests', name: 'simpleTasks.list', component: RequestsIndex },
     { path: '/requests/dashboard', name: 'simpleTasks.dashboard', component: RequestsDashboard },
+    { path: '/requests/follow-ups', name: 'simpleTasks.followUps', component: RequestsFollowUps },
+    { path: '/requests/completed', name: 'simpleTasks.completed', component: RequestsCompleted },
+    { path: '/requests/report', name: 'simpleTasks.report', component: RequestsReport },
+    { path: '/requests/review', name: 'simpleTasks.legacyReview', component: RequestsLegacyReview },
     { path: '/requests/create', name: 'simpleTasks.create', component: RequestsCreate },
     { path: '/requests/:id', name: 'simpleTasks.show', component: RequestsShow },
     { path: '/link-suggestions', name: 'linkSuggestions.list', component: LinkSuggestionsIndex },
