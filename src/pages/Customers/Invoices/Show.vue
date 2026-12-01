@@ -485,7 +485,15 @@ async function confirmUnlink() {
                                                 </button>
                                             </span>
                                         </td>
-                                        <td class="border border-gray-300 px-3 py-2">{{ person.tkt_number ?? '—' }}</td>
+                                        <td class="border border-gray-300 px-3 py-2">
+                                            {{ person.tkt_number ?? '—' }}
+                                            <RouterLink
+                                                v-if="person.aqp_invoice"
+                                                :to="routeUrl('aqpInvoices.show', person.aqp_invoice.id)"
+                                                class="ml-1 inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-xs font-medium text-indigo-700 hover:bg-indigo-100"
+                                                :title="`On AQP invoice ${person.aqp_invoice.gen_id}`"
+                                            >{{ person.aqp_invoice.gen_id }}</RouterLink>
+                                        </td>
                                         <td class="border border-gray-300 px-3 py-2 tabular-nums">
                                             {{ money(person.sold_value) }}
                                         </td>
