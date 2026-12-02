@@ -202,7 +202,7 @@ onMounted(() => {
             <FullWidthBox title="Debit transactions" :collapsible="false">
                 <form class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="fetchDebit()">
                     <div class="w-full sm:w-64">
-                        <InputText v-model="debitSearch" label="Search" placeholder="Reference…" />
+                        <InputText v-model="debitSearch" label="Search" placeholder="Reference or amount…" />
                     </div>
                     <Button type="submit" variant="primary" size="sm">Search</Button>
                     <Button type="button" size="sm" @click="debitSearch = ''; fetchDebit();">Clear</Button>
@@ -257,7 +257,7 @@ onMounted(() => {
             <FullWidthBox title="Credit transactions" :collapsible="false">
                 <form class="mb-4 flex flex-wrap items-end gap-2" @submit.prevent="fetchCredit()">
                     <div class="w-full sm:w-64">
-                        <InputText v-model="creditSearch" label="Search" placeholder="Reference…" />
+                        <InputText v-model="creditSearch" label="Search" placeholder="Reference or amount…" />
                     </div>
                     <Button type="submit" variant="primary" size="sm">Search</Button>
                     <Button type="button" size="sm" @click="creditSearch = ''; fetchCredit();">Clear</Button>
