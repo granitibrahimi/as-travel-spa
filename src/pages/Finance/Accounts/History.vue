@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import api from '../../../helpers/api.js';
 import { downloadFile } from '../../../helpers/download.js';
@@ -15,6 +15,7 @@ import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
 import Select from '../../../components/Form/Select.vue';
 import InputText from '../../../components/Form/InputText.vue';
+import NiceCheckbox from '../../../components/Form/NiceCheckbox.vue';
 import ApiPagination from '../../../components/ApiPagination.vue';
 import Loader from '../../../components/Loader.vue';
 
@@ -27,7 +28,7 @@ const downloading = ref(false);
 // platform-wide d.m.Y convention — see AGENTS.md), so they are plain native
 // date inputs rather than the DateInput component.
 const { filters, applied, response: apiResponse, loading, showFilters, activeCount, apply, clear, goToPage } = useListFilters(
-    { q: '', type: null, created_by: null, date_from: '', date_to: '' },
+    { q: '', type: null, created_by: null, date_from: '', date_to: '', only_this_account: false },
     async (params, { signal }) => castPaginated((await api.get(`/finance/accounts/${accountId}/transactions`, { params, signal })).data),
 );
 
@@ -57,16 +58,18 @@ const typeSelectOptions = TYPE_OPTIONS.map((t) => ({ value: t.slug, label: t.lab
 
 // "Created by" filter: only the users who created a document with lines on
 // this account (each line's author is the author of its source document).
+// Reloaded when "Only this account" changes, since sub-accounts add authors.
 const creatorOptions = ref([]);
 
-onMounted(async () => {
+watch(() => Boolean(applied.value.only_this_account), async (onlyThisAccount) => {
     try {
-        const { data } = await api.get(`/finance/accounts/${accountId}/transactions/creators`);
+        const params = onlyThisAccount ? { only_this_account: 1 } : {};
+        const { data } = await api.get(`/finance/accounts/${accountId}/transactions/creators`, { params });
         creatorOptions.value = (data.data ?? []).map((u) => ({ value: u.id, label: u.name }));
     } catch {
         creatorOptions.value = [];
     }
-});
+}, { immediate: true });
 const routeByLabel = Object.fromEntries(TYPE_OPTIONS.map((t) => [t.label, t.route]));
 
 // A row's `reference_url` is the platform API path (not a usable SPA route) —
@@ -136,6 +139,9 @@ const closingBalance = computed(() => apiResponse.value?.extra?.closing_balance 
                     <Select v-model="filters.created_by" :options="creatorOptions" label="Created by" placeholder="All users" />
                     <InputText v-model="filters.date_from" type="date" label="From" />
                     <InputText v-model="filters.date_to" type="date" label="To" />
+                    <div class="md:col-span-5">
+                        <NiceCheckbox v-model="filters.only_this_account" label="Only this account (hide postings on sub-accounts)" />
+                    </div>
                     <div class="flex items-end gap-2 md:col-span-5">
                         <Button type="submit" variant="primary" :loading="loading">Filter</Button>
                         <Button type="button" @click="clear">Clear</Button>
