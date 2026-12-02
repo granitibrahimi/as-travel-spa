@@ -190,7 +190,7 @@ async function confirmUnlink() {
                         <tbody>
                             <tr v-for="line in bill.lines" :key="line.id" class="border-b last:border-0">
                                 <td class="border border-gray-300 px-2 py-2">{{ line.id}}</td>
-                                <td class="border border-gray-300 px-2 py-2">{{ line.category }}</td>
+                                <td class="border border-gray-300 px-2 py-2">{{ [line.category_number, line.category].filter(Boolean).join(' ') }}</td>
                                 <td class="border border-gray-300 px-2 py-2 whitespace-pre-line">{{ line.description }}</td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(line.amount) }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ line.tax ?? '—' }}</td>
