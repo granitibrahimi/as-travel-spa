@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../helpers/rowKey.js';
 import { computed, inject, ref } from 'vue';
 import AsyncSelect from './Form/AsyncSelect.vue';
 import AutoGrowTextarea from './Form/Textarea.vue';
@@ -115,7 +116,7 @@ function onRoomChange(line, option) {
                 </tr>
             </thead>
             <tbody>
-                <tr v-for="(line, i) in rows" :key="i" class="border-b last:border-0 align-top">
+                <tr v-for="(line, i) in rows" :key="rowKey(line)" class="border-b last:border-0 align-top">
                     <td class="px-2 py-2">
                         <Select
                             v-model="line.category"

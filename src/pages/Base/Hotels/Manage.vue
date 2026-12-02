@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { onMounted, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import api, { getParentDestinationsAutosuggestEndpoint } from '../../../helpers/api.js';
@@ -144,7 +145,7 @@ async function submit() {
                             <tr v-if="form.rooms.length === 0">
                                 <td colspan="5" class="px-2 py-3 text-center text-gray-400">No rooms yet.</td>
                             </tr>
-                            <tr v-for="(room, i) in form.rooms" :key="i" class="border-b last:border-0 align-top">
+                            <tr v-for="(room, i) in form.rooms" :key="rowKey(room)" class="border-b last:border-0 align-top">
                                 <td class="px-2 py-2">
                                     <InputText v-model="room.room" :error="errors[`rooms.${i}.room`]" />
                                 </td>

@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { money } from '../../../helpers/money.js';
@@ -327,7 +328,7 @@ async function submit() {
                 <div class="space-y-2">
                     <div
                         v-for="(entry, i) in form.entries"
-                        :key="i"
+                        :key="rowKey(entry)"
                         class="grid grid-cols-1 gap-2 rounded border border-gray-100 p-2 lg:grid-cols-12"
                     >
                         <div class="lg:col-span-3">

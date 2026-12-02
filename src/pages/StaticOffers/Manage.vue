@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../helpers/rowKey.js';
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { money } from '../../helpers/money';
@@ -434,7 +435,7 @@ async function submit() {
                                     <span v-if="Number(form.max_children_age) > 0" class="text-gray-400">· max age {{ form.max_children_age }}</span>
                                 </dd>
                             </div>
-                            <div v-for="(destination, di) in form.destinations" :key="di" class="flex justify-between gap-4">
+                            <div v-for="(destination, di) in form.destinations" :key="rowKey(destination)" class="flex justify-between gap-4">
                                 <dt class="text-gray-500">{{ destinationTitle(destination, di) }}</dt>
                                 <dd class="text-right font-medium">{{ destination.nights || 0 }} nights</dd>
                             </div>
@@ -468,7 +469,7 @@ async function submit() {
                         <div v-if="detailed" class="mb-3 rounded border border-gray-200 bg-gray-50 p-2.5">
                             <div class="mb-1 text-xs font-medium uppercase text-gray-500">Common services</div>
                             <p v-if="form.lines.length === 0" class="py-1 text-xs text-gray-400">No common services.</p>
-                            <div v-for="(line, li) in form.lines" :key="li" class="flex items-start justify-between gap-2 border-b border-gray-200 py-1 text-xs last:border-0">
+                            <div v-for="(line, li) in form.lines" :key="rowKey(line)" class="flex items-start justify-between gap-2 border-b border-gray-200 py-1 text-xs last:border-0">
                                 <span class="min-w-0">
                                     <span class="block truncate">{{ lineLabel(line) }}</span>
                                     <span class="text-gray-400">{{ categoryLabel(line.category) }} · {{ basisLabel(line.basis) }}</span>
@@ -548,7 +549,7 @@ async function submit() {
                 <FullWidthBox v-if="step >= 2" title="Destinations" :collapsed="destinationsCollapsed">
                     <p v-if="errors.parent_destination_id" class="mb-2 text-xs text-red-600">{{ errors.parent_destination_id }}</p>
                     <div class="space-y-3">
-                        <div v-for="(destination, di) in form.destinations" :key="di" class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                        <div v-for="(destination, di) in form.destinations" :key="rowKey(destination)" class="grid grid-cols-1 gap-3 md:grid-cols-12">
                             <div class="md:col-span-8">
                                 <AsyncSelect
                                     v-model="destination.parent_destination_id"
@@ -591,7 +592,7 @@ async function submit() {
                     </template>
                 </FullWidthBox>
 
-                <template v-for="(destination, di) in form.destinations" :key="di">
+                <template v-for="(destination, di) in form.destinations" :key="rowKey(destination)">
                     <template v-if="step >= 3 && destination.parent_destination_id">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-semibold">{{ destinationTitle(destination, di) }} Options</h2>
@@ -647,7 +648,7 @@ async function submit() {
 
                 <footer v-if="step >= 3" class="sticky bottom-4 z-20 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-6 py-3 shadow-lg">
                     <div class="flex flex-wrap items-center gap-2">
-                        <template v-for="(destination, di) in form.destinations" :key="di">
+                        <template v-for="(destination, di) in form.destinations" :key="rowKey(destination)">
                             <Button v-if="destination.parent_destination_id" size="sm" @click="addOption(destination)">
                                 + Option for {{ destinationTitle(destination, di) }}
                             </Button>

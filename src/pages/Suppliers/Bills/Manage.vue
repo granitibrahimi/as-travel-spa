@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import {computed, onMounted, reactive, ref} from 'vue';
 import DateInput from '../../../components/Form/DateInput.vue';
 import {RouterLink, useRoute, useRouter} from 'vue-router';
@@ -215,7 +216,7 @@ const pageTitle = computed(() => (isEdit
                         </tr>
                         </thead>
                         <tbody>
-                        <tr v-for="(entry, i) in form.entries" :key="i" class="border-b align-top last:border-0">
+                        <tr v-for="(entry, i) in form.entries" :key="rowKey(entry)" class="border-b align-top last:border-0">
                             <td class="py-2 pr-2 text-gray-500">{{ i + 1 }}</td>
                             <td class="py-2 pr-2">
                                 <SearchSelect v-model="entry.account_id" :options="accounts"  :error="entryError(i, 'account_id')"/>

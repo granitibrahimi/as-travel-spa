@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { computed, onMounted, ref } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import api from '../../../helpers/api.js';
@@ -639,7 +640,7 @@ function openStopSale() {
                     </div>
                     <div>
                         <div class="mb-1 text-sm font-medium text-gray-700">Taxes per person (added at cost after markup, never discounted)</div>
-                        <div v-for="(t, i) in editor.form.taxes" :key="i" class="mb-2 rounded border border-gray-200 p-2">
+                        <div v-for="(t, i) in editor.form.taxes" :key="rowKey(t)" class="mb-2 rounded border border-gray-200 p-2">
                             <div class="grid grid-cols-2 gap-2">
                                 <InputText v-model="t.name" label="Name" :error="errors[`taxes.${i}.name`]" />
                                 <InputNumber v-model="t.amount" :label="`Amount (${contract.currency})`" :error="errors[`taxes.${i}.amount`]" />
@@ -652,7 +653,7 @@ function openStopSale() {
                     </div>
                     <div>
                         <div class="mb-1 text-sm font-medium text-gray-700">Short stay supplement (per room per night, only for exactly that many nights, not discounted)</div>
-                        <div v-for="(s, i) in editor.form.short_stay_supplements" :key="i" class="mb-2 grid grid-cols-12 items-end gap-2">
+                        <div v-for="(s, i) in editor.form.short_stay_supplements" :key="rowKey(s)" class="mb-2 grid grid-cols-12 items-end gap-2">
                             <div class="col-span-4"><InputNumber v-model="s.nights" label="Nights" :error="errors[`short_stay_supplements.${i}.nights`]" /></div>
                             <div class="col-span-6"><InputNumber v-model="s.amount" :label="`Amount (${contract.currency})`" :error="errors[`short_stay_supplements.${i}.amount`]" /></div>
                             <button type="button" class="col-span-2 pb-2 text-xs text-gray-500 hover:text-red-600" @click="editor.form.short_stay_supplements.splice(i, 1)">✕</button>
@@ -712,7 +713,7 @@ function openStopSale() {
                     </div>
                     <div>
                         <label class="mb-1 block text-sm font-medium text-gray-700">Stay dates (empty = whole season)</label>
-                        <div v-for="(w, i) in editor.form.stay_windows" :key="i" class="mb-2 flex items-end gap-2">
+                        <div v-for="(w, i) in editor.form.stay_windows" :key="rowKey(w)" class="mb-2 flex items-end gap-2">
                             <DatePicker v-model="w.from" :error="errors[`stay_windows.${i}.from`]" />
                             <DatePicker v-model="w.to" :error="errors[`stay_windows.${i}.to`]" />
                             <button type="button" class="pb-2 text-xs text-gray-500 hover:underline" @click="editor.form.stay_windows.splice(i, 1)">Remove</button>

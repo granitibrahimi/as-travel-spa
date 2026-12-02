@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../helpers/rowKey.js';
 import { computed, onMounted, provide, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { money } from '../../helpers/money';
@@ -389,7 +390,7 @@ async function submit() {
                                     </span>
                                 </dd>
                             </div>
-                            <div v-for="(destination, di) in form.destinations" :key="di" class="flex justify-between gap-4">
+                            <div v-for="(destination, di) in form.destinations" :key="rowKey(destination)" class="flex justify-between gap-4">
                                 <dt class="text-gray-500">{{ destinationTitle(destination, di) }}</dt>
                                 <dd class="text-right font-medium">{{ destination.nights || 0 }} nights</dd>
                             </div>
@@ -419,7 +420,7 @@ async function submit() {
                         <div v-if="detailed" class="mb-3 rounded border border-gray-200 bg-gray-50 p-2.5">
                             <div class="mb-1 text-xs font-medium uppercase text-gray-500">Common services</div>
                             <p v-if="form.lines.length === 0" class="py-1 text-xs text-gray-400">No common services.</p>
-                            <div v-for="(line, li) in form.lines" :key="li" class="flex items-start justify-between gap-2 border-b border-gray-200 py-1 text-xs last:border-0">
+                            <div v-for="(line, li) in form.lines" :key="rowKey(line)" class="flex items-start justify-between gap-2 border-b border-gray-200 py-1 text-xs last:border-0">
                                 <span class="min-w-0">
                                     <span class="block truncate">{{ lineLabel(line) }}</span>
                                     <span class="text-gray-400">{{ categoryLabel(line.category) }} · {{ basisLabel(line.basis) }}</span>
@@ -468,7 +469,7 @@ async function submit() {
                             <span class="font-medium">{{ form.children_ages.length }}</span> children ({{ form.children_ages.join(', ') }} y)</template>
                         </p>
                         <ul class="mt-1 space-y-0.5">
-                            <li v-for="(destination, di) in form.destinations" :key="di">
+                            <li v-for="(destination, di) in form.destinations" :key="rowKey(destination)">
                                 {{ destinationTitle(destination, di) }} · {{ destination.nights || 0 }} nights
                             </li>
                         </ul>
@@ -494,7 +495,7 @@ async function submit() {
                     </template>
                 </FullWidthBox>
 
-                <template v-for="(destination, di) in form.destinations" :key="di">
+                <template v-for="(destination, di) in form.destinations" :key="rowKey(destination)">
                     <template v-if="destination.parent_destination_id && (showOptions || destination.options.length)">
                         <div class="flex items-center justify-between">
                             <h2 class="text-lg font-semibold">{{ destinationTitle(destination, di) }} Options</h2>

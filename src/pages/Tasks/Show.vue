@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../helpers/rowKey.js';
 import { onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute } from 'vue-router';
 import api from '../../helpers/api';
@@ -363,7 +364,7 @@ const tabs = [
                             <div>
                                 <p class="mb-1 text-sm font-medium text-gray-700">Destinations *</p>
                                 <p v-if="requestErrors.destinations" class="mb-1 text-xs text-red-600">{{ requestErrors.destinations }}</p>
-                                <div v-for="(leg, li) in requestForm.destinations" :key="li" class="mb-2 grid grid-cols-1 gap-3 md:grid-cols-12">
+                                <div v-for="(leg, li) in requestForm.destinations" :key="rowKey(leg)" class="mb-2 grid grid-cols-1 gap-3 md:grid-cols-12">
                                     <div class="md:col-span-5">
                                         <AsyncSelect v-model="leg.destination_id" url="/destinations/autosuggest"
                                                      :placeholder="`Destination ${li + 1}…`"

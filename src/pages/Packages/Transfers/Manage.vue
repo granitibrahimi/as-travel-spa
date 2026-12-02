@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { onMounted, reactive, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import api from '../../../helpers/api.js';
@@ -96,7 +97,7 @@ async function submit() {
                         </tr>
                     </thead>
                     <tbody>
-                        <tr v-for="(band, i) in form.bands" :key="i" class="align-top">
+                        <tr v-for="(band, i) in form.bands" :key="rowKey(band)" class="align-top">
                             <td class="px-2 py-1 w-32"><InputNumber v-model="band.min_pax" :error="errors[`bands.${i}.min_pax`]" /></td>
                             <td class="px-2 py-1 w-32"><InputNumber v-model="band.max_pax" :error="errors[`bands.${i}.max_pax`]" /></td>
                             <td class="px-2 py-1 w-40"><InputNumber v-model="band.price" :error="errors[`bands.${i}.price`]" /></td>

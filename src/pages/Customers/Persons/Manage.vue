@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import api from '../../../helpers/api.js';
@@ -172,7 +173,7 @@ async function submit() {
                 </p>
 
                 <div class="space-y-3">
-                    <div v-for="(reference, i) in form.contact_references" :key="i" class="grid grid-cols-1 gap-3 md:grid-cols-12">
+                    <div v-for="(reference, i) in form.contact_references" :key="rowKey(reference)" class="grid grid-cols-1 gap-3 md:grid-cols-12">
                         <div class="md:col-span-3">
                             <Select v-model="reference.type" :options="contactReferenceTypes" :placeholder="null" :error="errors[`contact_references.${i}.type`]" />
                         </div>

@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../helpers/rowKey.js';
 import { ref, computed, watch } from 'vue';
 import api from '../helpers/api';
 import Button from './Button.vue';
@@ -161,7 +162,7 @@ const roomError = (index, field) => errors.value[`rooms.${index}.${field}`]?.[0]
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="(room, i) in rooms" :key="i" class="border-b align-top last:border-0">
+                                <tr v-for="(room, i) in rooms" :key="rowKey(room)" class="border-b align-top last:border-0">
                                     <td class="px-1 py-2">
                                         <InputText v-model="room.room" :error="roomError(i, 'room')" />
                                     </td>

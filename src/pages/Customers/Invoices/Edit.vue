@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 import { computed, onMounted, ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import api from '../../../helpers/api';
@@ -221,7 +222,7 @@ async function save() {
 
             <FullWidthBox
                 v-for="(order, oi) in orders"
-                :key="oi"
+                :key="rowKey(order)"
                 :title="`Order ${oi + 1}`"
                 :collapsible="false"
                 class="mb-4"
@@ -258,7 +259,7 @@ async function save() {
                     <div class="space-y-6 lg:col-span-2">
                         <div
                             v-for="(person, pi) in order.persons"
-                            :key="pi"
+                            :key="rowKey(person)"
                             class="grid grid-cols-1 gap-4 rounded-lg border border-gray-200 p-4 sm:grid-cols-[1fr_1fr_auto]"
                         >
                             <div class="space-y-4">

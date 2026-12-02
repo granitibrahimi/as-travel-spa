@@ -1,4 +1,5 @@
 <script setup>
+import { rowKey } from '../../../helpers/rowKey.js';
 // Create or edit a supplier credit note. Credit notes are 1-1 with supplier
 // bills (mirrors Suppliers/Bills/Manage.vue), minus the fields the credit-note
 // endpoint doesn't take: no `gen_id` (auto-generated server-side) and no
@@ -170,7 +171,7 @@ const cancelTo = computed(() => (isEdit
                         </tr>
                         </thead>
                         <tbody>
-                        <tr v-for="(entry, i) in form.entries" :key="i" class="border-b align-top last:border-0">
+                        <tr v-for="(entry, i) in form.entries" :key="rowKey(entry)" class="border-b align-top last:border-0">
                             <td class="py-2 pr-2 text-gray-500">{{ i + 1 }}</td>
                             <td class="py-2 pr-2">
                                 <SearchSelect v-model="entry.account_id" :options="accounts" :error="entryError(i, 'account_id')"/>
