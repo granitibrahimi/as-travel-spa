@@ -10,6 +10,7 @@ const store = useWhatsappStore();
 
 const search = ref(store.query);
 const draft = ref('');
+const sendError = ref('');
 const thread = ref(null);
 
 // Search runs on the server (name or phone, any format) so it reaches every
@@ -83,14 +84,33 @@ function scrollThreadToBottom() {
 watch(() => store.messages.length, scrollThreadToBottom);
 
 async function open(id) {
+    sendError.value = '';
     await store.openConversation(id);
     scrollThreadToBottom();
 }
 
 async function send() {
     const body = draft.value;
+
+    if (!body.trim() || store.sending) {
+        return;
+    }
+
     draft.value = '';
-    await store.sendReply(body, true);
+    sendError.value = '';
+
+    try {
+        await store.sendReply(body, true);
+    } catch (error) {
+        // Keep the text so the agent can retry, and say why it failed.
+        if (!draft.value) {
+            draft.value = body;
+        }
+
+        sendError.value = error.response?.data?.errors?.body?.[0]
+            || error.response?.data?.message
+            || 'The message could not be sent.';
+    }
 }
 
 function fmtTime(iso) {
@@ -271,6 +291,9 @@ onUnmounted(() => {
                         </template>
                     </div>
 
+                    <p v-if="sendError" class="border-t border-red-200 bg-red-50 px-3 py-2 text-xs font-medium text-red-700">
+                        Not sent: {{ sendError }}
+                    </p>
                     <form class="flex items-end gap-2 border-t border-gray-200 px-3 py-3" @submit.prevent="send">
                         <textarea
                             v-model="draft"
