@@ -67,6 +67,7 @@ const COUNT_LABELS = {
     refunds: 'Reimbursements',
     reconciliations: 'Reconciliations',
     journal_lines: 'Journal lines',
+    aqp_invoices: 'AQP invoices',
     persons: 'Linked travelers',
     projects: 'Projects',
 };

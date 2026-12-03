@@ -58,6 +58,9 @@ const CustomerProInvoicesEdit = () => import('../../pages/Customers/ProInvoices/
 const ProjectsList = () => import('../../pages/Customers/Projects/List.vue');
 const ProjectsCreate = () => import('../../pages/Customers/Projects/Create.vue');
 const ProjectsShow = () => import('../../pages/Customers/Projects/Show.vue');
+const AqpInvoicesIndex = () => import('../../pages/Customers/AqpInvoices/Index.vue');
+const AqpInvoicesManage = () => import('../../pages/Customers/AqpInvoices/Manage.vue');
+const AqpInvoicesShow = () => import('../../pages/Customers/AqpInvoices/Show.vue');
 const PersonsIndex = () => import('../../pages/Customers/Persons/Index.vue');
 const PersonsManage = () => import('../../pages/Customers/Persons/Manage.vue');
 const PersonsShow = () => import('../../pages/Customers/Persons/Show.vue');
@@ -117,6 +120,10 @@ export default [
     { path: '/customers/transaction-links', name: 'customerTransactionLinks.list', component: CustomerTransactionLinksIndex },
     { path: '/customers/gift-cards/:id/edit', name: 'customerGiftCards.edit', component: CustomerGiftCardsEdit },
     { path: '/customers/gift-cards/:id', name: 'customerGiftCards.show', component: CustomerGiftCardShow },
+    { path: '/customers/aqp-invoices', name: 'aqpInvoices.list', component: AqpInvoicesIndex },
+    { path: '/customers/aqp-invoices/create', name: 'aqpInvoices.create', component: AqpInvoicesManage },
+    { path: '/customers/aqp-invoices/:id/edit', name: 'aqpInvoices.edit', component: AqpInvoicesManage },
+    { path: '/customers/aqp-invoices/:id', name: 'aqpInvoices.show', component: AqpInvoicesShow },
     { path: '/customers/refunds', name: 'customerRefunds.list', component: CustomerRefundsIndex },
     { path: '/customers/refunds/:id', name: 'customerRefunds.show', component: CustomerRefundShow },
     { path: '/customers/travelers', name: 'persons.list', component: PersonsIndex },

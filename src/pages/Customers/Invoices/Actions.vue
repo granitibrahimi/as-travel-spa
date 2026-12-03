@@ -201,6 +201,7 @@ const STEP_ROUTES = {
     customer_reconciliation: 'customerReconciliations.show',
     supplier_payment: 'supplierPayments.show',
     supplier_reconciliation: 'supplierReconciliations.show',
+    aqp_invoice: 'aqpInvoices.show',
 };
 
 const stepLink = (step) => (step.id && STEP_ROUTES[step.type] ? routeUrl(STEP_ROUTES[step.type], step.id) : null);
