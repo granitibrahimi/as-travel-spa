@@ -1,6 +1,6 @@
 // Base / reference data: departures, meal types, countries, products, hotels,
 // destinations, parent-destinations, announcements, messages, sent emails,
-// quickbooks sync, notifications, and static offers.
+// notifications, and static offers.
 const DeparturesIndex = () => import('../../pages/Base/Departures/Index.vue');
 const DeparturesOverview = () => import('../../pages/Base/Departures/Overview.vue');
 const MealTypesIndex = () => import('../../pages/Base/MealTypes/Index.vue');
@@ -9,9 +9,6 @@ const CountriesIndex = () => import('../../pages/Base/Countries/Index.vue');
 const CountriesManage = () => import('../../pages/Base/Countries/Manage.vue');
 const SentEmailsIndex = () => import('../../pages/Base/SentEmails/Index.vue');
 const SentEmailsShow = () => import('../../pages/Base/SentEmails/Show.vue');
-const QuickBooksSyncIndex = () => import('../../pages/QuickBooksSync/Index.vue');
-const QuickBooksSyncShow = () => import('../../pages/QuickBooksSync/Show.vue');
-const QuickBooksCounts = () => import('../../pages/QuickBooksSync/Counts.vue');
 const ProductsIndex = () => import('../../pages/Base/Products/Index.vue');
 const ProductsManage = () => import('../../pages/Base/Products/Manage.vue');
 const HotelsIndex = () => import('../../pages/Base/Hotels/Index.vue');
@@ -81,9 +78,6 @@ export default [
     { path: '/offers/:id', name: 'staticOffers.show', component: StaticOffersShow },
     { path: '/sent-emails', name: 'sentEmails.list', component: SentEmailsIndex },
     { path: '/sent-emails/:id', name: 'sentEmails.show', component: SentEmailsShow },
-    { path: '/quickbooks/sync', name: 'quickBooksSync.list', component: QuickBooksSyncIndex },
-    { path: '/quickbooks/counts', name: 'quickBooksSync.counts', component: QuickBooksCounts },
-    { path: '/quickbooks/sync/:id', name: 'quickBooksSync.show', component: QuickBooksSyncShow },
 
     { path: '/online-credentials', name: 'onlineCredentials.list', component: OnlineCredentialsIndex },
     { path: '/online-credentials/:id', name: 'onlineCredentials.show', component: OnlineCredentialsShow },
