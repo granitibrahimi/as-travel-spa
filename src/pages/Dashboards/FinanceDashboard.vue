@@ -56,7 +56,7 @@ onMounted(async () => {
             {{ error }}
         </p>
 
-        <div v-else-if="metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div v-else-if="metrics" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <RouterLink :to="routeUrl('customerPayments.forApproval')" class="relative block h-full transition-shadow hover:shadow-md">
                 <svg class="absolute right-3 top-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
                     <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
@@ -99,6 +99,17 @@ onMounted(async () => {
                     class="h-full"
                     label="Due Invoices"
                     :value="metrics.due_invoices"
+                    animate
+                />
+            </RouterLink>
+            <RouterLink :to="routeUrl('supplierBills.due')" class="relative block h-full transition-shadow hover:shadow-md">
+                <svg class="absolute right-3 top-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+                <StatCard
+                    class="h-full"
+                    label="Due Bills"
+                    :value="metrics.due_bills ?? 0"
                     animate
                 />
             </RouterLink>
