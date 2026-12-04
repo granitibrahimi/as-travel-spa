@@ -8,6 +8,7 @@ import ViewersBadge from './ViewersBadge.vue';
 import SourceIcon from './SourceIcon.vue';
 import TypeBadge from './TypeBadge.vue';
 import SpamBadge from './SpamBadge.vue';
+import WhatsAppUnreadBadge from '../../components/Whatsapp/WhatsAppUnreadBadge.vue';
 import { requestStatusClass } from './statusClass.js';
 import { dueClass, dueText, isSupport } from './requestFlow.js';
 
@@ -55,6 +56,7 @@ function open(event, task) {
         <div class="flex items-start justify-between gap-2">
             <RouterLink :to="routeUrl('simpleTasks.show', task.id)" class="min-w-0 font-medium text-gray-900 hover:text-red-600">#{{ task.id }} · {{ task.customer_name }}</RouterLink>
             <div class="flex shrink-0 items-center gap-1">
+                <WhatsAppUnreadBadge :whatsapp="task.contact?.whatsapp" :phone="task.contact?.reference" />
                 <span v-if="task.urgent" class="rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Urgent</span>
                 <SpamBadge v-if="task.spam" />
                 <span v-if="draggableHint" class="select-none text-gray-300" title="Drag to move">⠿</span>

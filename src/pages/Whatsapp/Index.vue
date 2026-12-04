@@ -1,5 +1,6 @@
 <script setup>
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useWhatsappStore } from '../../stores/whatsapp.js';
 import AppLayout from '../../layouts/AppLayout.vue';
 import Loader from '../../components/Loader.vue';
@@ -7,6 +8,7 @@ import Button from '../../components/Button.vue';
 import MessageMedia from '../../components/Whatsapp/MessageMedia.vue';
 
 const store = useWhatsappStore();
+const route = useRoute();
 
 const search = ref(store.query);
 const draft = ref('');
@@ -155,9 +157,22 @@ const threadWithDays = computed(() => {
     });
 });
 
-onMounted(() => {
-    store.loadConversations();
+onMounted(async () => {
     store.subscribe();
+
+    // Opened from a request: /whatsapp?conversation=ID&q=PHONE filters to that chat and opens it.
+    const target = Number(route.query.conversation) || null;
+
+    if (typeof route.query.q === 'string' && route.query.q !== '') {
+        store.query = route.query.q;
+        search.value = route.query.q;
+    }
+
+    await store.loadConversations();
+
+    if (target) {
+        open(target);
+    }
 });
 
 onUnmounted(() => {

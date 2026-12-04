@@ -3,6 +3,7 @@ import { formatPhone, normalizePhone } from '../../helpers/phone.js';
 import SpamBadge from './SpamBadge.vue';
 import FromBossBadge from './FromBossBadge.vue';
 import SpamIcon from './SpamIcon.vue';
+import WhatsAppUnreadBadge from '../../components/Whatsapp/WhatsAppUnreadBadge.vue';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import api from '../../helpers/api';
@@ -314,7 +315,10 @@ async function saveEdit() {
                                     </dt>
                                     <dd v-if="task.contact?.person" class="mt-1 flex flex-wrap items-start gap-x-1.5 gap-y-1">
                                         <div>
-                                            <RouterLink :to="routeUrl('persons.show', task.contact.person.id)" class="font-medium text-red-600 hover:underline">{{ task.contact.person.name }}</RouterLink>
+                                            <div class="flex items-center gap-2">
+                                                <RouterLink :to="routeUrl('persons.show', task.contact.person.id)" class="font-medium text-red-600 hover:underline">{{ task.contact.person.name }}</RouterLink>
+                                                <WhatsAppUnreadBadge :whatsapp="task.contact.whatsapp" :phone="task.contact.reference" show-when-read />
+                                            </div>
                                             <p class="text-xs text-gray-500">{{ task.contact.type.name }} · {{ formatPhone(task.contact.reference) }}</p>
                                         </div>
                                         <button

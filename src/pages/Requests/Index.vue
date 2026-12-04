@@ -21,6 +21,7 @@ import ApiPagination from '../../components/ApiPagination.vue';
 import Loader from '../../components/Loader.vue';
 import { requestStatusClass } from './statusClass.js';
 import { dueClass, dueText } from './requestFlow.js';
+import WhatsAppUnreadBadge from '../../components/Whatsapp/WhatsAppUnreadBadge.vue';
 
 const auth = useAuthStore();
 
@@ -99,6 +100,7 @@ function onDeleted() {
                             <td class="border border-gray-300 px-2 py-2 text-center font-medium">{{ task.id }}</td>
                             <td class="border border-gray-300 px-2 py-2 font-medium">
                                 <RouterLink :to="routeUrl('simpleTasks.show', task.id)" class="text-red-600 hover:underline">{{ task.customer_name }}</RouterLink>
+                                <WhatsAppUnreadBadge :whatsapp="task.contact?.whatsapp" :phone="task.contact?.reference" class="ml-2 align-middle" />
                                 <span v-if="task.from_flamur || task.from_vesa" class="ml-2 inline-flex gap-1"><FromBossBadge :task="task" /></span>
                                 <span v-if="task.urgent" class="ml-2 rounded bg-red-600 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-white">Urgent</span>
                                 <SpamBadge v-if="task.spam" class="ml-2" />
