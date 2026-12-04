@@ -107,7 +107,10 @@ const { filters, response: apiResponse, loading, showFilters, activeCount, apply
                                 <td class="border border-gray-300 px-2 py-2 text-center">
                                     <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{{ bill.days_overdue }}d</span>
                                 </td>
-                                <td class="border border-gray-300 px-2 py-2">{{ bill.supplier?.name ?? '-' }}</td>
+                                <td class="border border-gray-300 px-2 py-2">
+                                    <a v-if="bill.supplier" :href="routeUrl('suppliers.show', bill.supplier.id)" target="_blank" rel="noopener" class="text-red-700 hover:underline">{{ bill.supplier.name }}</a>
+                                    <span v-else>-</span>
+                                </td>
                                 <td class="border border-gray-300 px-2 py-2 text-gray-600">{{ bill.reference || '-' }}</td>
                                 <td class="border border-gray-300 px-2 py-2">
                                     <RouterLink v-if="bill.customer_invoice" :to="routeUrl('customerInvoices.show', bill.customer_invoice.id)" class="text-red-700 hover:underline">{{ bill.customer_invoice.gen_id }}</RouterLink>
