@@ -1,10 +1,12 @@
 <script setup>
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { money } from '../../../helpers/money';
 import api from '../../../helpers/api';
 import { routeUrl } from '../../../helpers/route.js';
 import { castPaginated } from '../../../types/responses.js';
+import { downloadFile } from '../../../helpers/download.js';
+import { useNotificationsStore } from '../../../stores/notifications';
 import { useListFilters } from '../../../composables/useListFilters.js';
 import { useAuthStore } from '../../../stores/auth';
 import AppLayout from '../../../layouts/AppLayout.vue';
@@ -22,6 +24,7 @@ import Loader from '../../../components/Loader.vue';
 
 const auth = useAuthStore();
 const router = useRouter();
+const notifications = useNotificationsStore();
 
 const { filters, response: apiResponse, loading, showFilters, activeCount, apply, clear, goToPage, reload } = useListFilters(
     { q: '', customer_id: null, customer_name: '', from: '', to: '' },
@@ -49,9 +52,24 @@ async function confirmDelete() {
     }
 }
 
+// PDF layouts come from the API (one per institution).
+const pdfVersions = computed(() => apiResponse.value?.extra?.pdf_versions ?? []);
+
+async function downloadPdf(aqpInvoice, version) {
+    try {
+        await downloadFile(`/customers/aqp-invoices/${aqpInvoice.id}/pdf`, {
+            fallbackName: `AqpInvoice-${aqpInvoice.gen_id}-${version.key}.pdf`,
+            config: { params: { version: version.key } },
+        });
+    } catch {
+        notifications.push({ type: 'error', message: 'Could not download the PDF.' });
+    }
+}
+
 const rowActions = (aqpInvoice) => [
     ...(auth.can('aqpInvoices.show') ? [{ label: 'View', href: routeUrl('aqpInvoices.show', aqpInvoice.id) }] : []),
     ...(auth.can('aqpInvoices.edit') ? [{ label: 'Edit', href: routeUrl('aqpInvoices.edit', aqpInvoice.id) }] : []),
+    ...(auth.canAny(['aqpInvoices.show', 'aqpInvoices.edit']) ? pdfVersions.value.map((version) => ({ label: `PDF: ${version.label}`, action: () => downloadPdf(aqpInvoice, version) })) : []),
     ...(auth.can('aqpInvoices.delete') ? [{ label: 'Delete', danger: true, action: () => (toDelete.value = aqpInvoice) }] : []),
 ];
 </script>

@@ -5,6 +5,9 @@ import { money } from '../../../helpers/money';
 import api from '../../../helpers/api';
 import { routeUrl } from '../../../helpers/route.js';
 import { castResource } from '../../../types/responses.js';
+import { downloadFile } from '../../../helpers/download.js';
+import { useNotificationsStore } from '../../../stores/notifications';
+import DropdownMenu from '../../../components/DropdownMenu.vue';
 import { useAuthStore } from '../../../stores/auth';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
@@ -15,6 +18,20 @@ import Loader from '../../../components/Loader.vue';
 const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
+const notifications = useNotificationsStore();
+
+async function downloadPdf(version) {
+    try {
+        await downloadFile(`/customers/aqp-invoices/${aqpInvoice.value.id}/pdf`, {
+            fallbackName: `AqpInvoice-${aqpInvoice.value.gen_id}-${version.key}.pdf`,
+            config: { params: { version: version.key } },
+        });
+    } catch {
+        notifications.push({ type: 'error', message: 'Could not download the PDF.' });
+    }
+}
+
+const pdfItems = () => (aqpInvoice.value?.pdf_versions ?? []).map((version) => ({ label: `PDF: ${version.label}`, action: () => downloadPdf(version) }));
 
 const aqpInvoice = ref(null);
 const confirmingDelete = ref(false);
@@ -48,6 +65,7 @@ async function confirmDelete() {
         <div v-else class="space-y-6">
             <FullWidthBox :title="`AQP invoice ${aqpInvoice.gen_id}`" :collapsible="false">
                 <template #actions>
+                    <DropdownMenu v-if="pdfItems().length" :items="pdfItems()" class="mr-2" />
                     <Button
                         v-if="auth.can('aqpInvoices.edit')"
                         size="sm"
