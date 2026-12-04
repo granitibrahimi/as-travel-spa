@@ -79,6 +79,7 @@ function amountMatches(amount, term) {
 const lineText = (line) => [
     line.date, line.description, line.counterparty, line.reference, line.details,
     ...(line.matches ?? []).flatMap((match) => [match.label, match.document, match.payee?.name, match.date, match.reference_id]),
+    ...(line.return ? ['return', line.return.date, line.return.description] : []),
 ].filter((value) => value !== null && value !== undefined).join(' ').toLowerCase();
 
 function lineMatchesSearch(line) {
@@ -91,7 +92,7 @@ function lineMatchesSearch(line) {
             return true;
         }
         const number = amountTerm(term);
-        return number !== null && [line.amount, ...(line.matches ?? []).flatMap((match) => [match.amount, match.posting_amount])].some((amount) => amountMatches(amount, number));
+        return number !== null && [line.amount, line.return?.amount, ...(line.matches ?? []).flatMap((match) => [match.amount, match.posting_amount])].some((amount) => amountMatches(amount, number));
     });
 }
 
@@ -137,7 +138,7 @@ async function unmatch(line) {
 // Rows ticked to match together, e.g. a month of 0.10 fees booked as one payment.
 const selected = ref([]);
 const selectedLines = computed(() => (statement.value?.lines ?? []).filter((line) => selected.value.includes(line.id)));
-const selectedTotal = computed(() => Math.round(selectedLines.value.reduce((sum, line) => sum + line.amount, 0) * 100) / 100);
+const selectedTotal = computed(() => Math.round(selectedLines.value.reduce((sum, line) => sum + openAmount(line), 0) * 100) / 100);
 const allShownSelected = computed(() => lines.value.length > 0 && lines.value.every((line) => selected.value.includes(line.id)));
 
 function toggleAllShown(event) {
@@ -165,9 +166,14 @@ const pickedRest = computed(() => {
     return Math.round((pickedTotal.value - matching.value.amount) * 100) / 100;
 });
 
+// What is left of a row for postings: a row marked as a return is covered by its return row,
+// up to the smaller of the two amounts.
+const openAmount = (line) => line.open_amount ?? line.amount;
+const fullyReturned = (line) => Boolean(line.return) && Math.abs(openAmount(line)) < 0.005;
+
 function openMatch(rows) {
     const list = Array.isArray(rows) ? rows : [rows];
-    const total = Math.round(list.reduce((sum, line) => sum + line.amount, 0) * 100) / 100;
+    const total = Math.round(list.reduce((sum, line) => sum + openAmount(line), 0) * 100) / 100;
     matching.value = {
         lines: list,
         amount: total,
@@ -223,9 +229,67 @@ function closeMatch() {
     candidates.value = [];
 }
 
+// Return: a payment and its refund (same statement or another month's) cancel each other out.
+const returning = ref(null);
+const returnSearch = ref('');
+const returnCandidates = ref([]);
+const returnPicked = ref(null);
+const returnError = ref('');
+const loadingReturns = ref(false);
+const savingReturn = ref(false);
+
+function openReturn(line) {
+    returning.value = line;
+    returnSearch.value = '';
+    returnCandidates.value = [];
+    returnPicked.value = line.return?.id ?? null;
+    returnError.value = '';
+    loadReturnCandidates();
+}
+
+async function loadReturnCandidates() {
+    loadingReturns.value = true;
+
+    try {
+        const rows = castResource((await api.get(`/finance/bank-statement-lines/${returning.value.id}/return-candidates`, { params: { q: returnSearch.value || undefined } })).data);
+        returnCandidates.value = Array.isArray(rows) ? rows : [];
+    } finally {
+        loadingReturns.value = false;
+    }
+}
+
+async function saveReturn() {
+    returnError.value = '';
+    savingReturn.value = true;
+
+    try {
+        await api.put(`/finance/bank-statement-lines/${returning.value.id}/return`, { line_id: returnPicked.value });
+        returning.value = null;
+        await load();
+    } catch (error) {
+        if (error.response?.status === 422) {
+            returnError.value = Object.values(error.response.data.errors ?? {}).flat().join(' ') || error.response.data.message;
+        } else {
+            throw error;
+        }
+    } finally {
+        savingReturn.value = false;
+    }
+}
+
+async function removeReturn(line) {
+    await api.delete(`/finance/bank-statement-lines/${line.id}/return`);
+    await load();
+}
+
+const statementPeriod = (row) => (row.statement_from ? `${row.statement_from} – ${row.statement_to}` : `statement #${row.bank_statement_id}`);
+const returnPickedRow = computed(() => returnCandidates.value.find((row) => row.id === returnPicked.value) ?? null);
+
 const rowActions = (line) => [
-    { label: line.matches.length ? 'Change match' : 'Match by hand', action: () => openMatch(line) },
+    ...(fullyReturned(line) ? [] : [{ label: line.matches.length ? 'Change match' : 'Match by hand', action: () => openMatch(line) }]),
     ...(line.matches.length ? [{ label: 'Remove match', action: () => unmatch(line) }] : []),
+    { label: line.return ? 'Change return link' : 'Mark as Return…', action: () => openReturn(line) },
+    ...(line.return ? [{ label: 'Remove return link', action: () => removeReturn(line) }] : []),
     ...(line.status !== 'matched' ? createOptions(line, can) : []),
 ];
 
@@ -294,6 +358,7 @@ async function destroy() {
                 <p v-if="canEdit && openCount" class="mb-2 text-xs text-gray-500">
                     For a row not found in the app, use its menu to match it by hand or to create the missing entry (opens in a new tab). Then click Refresh.
                     Several rows booked as one entry (e.g. a month of bank fees in one payment): tick them and click Match ticked rows.
+                    A payment that came back (refund): use Mark as Return… on either row and pick the other one, on this statement or another month's.
                 </p>
                 <div v-if="canEdit && selected.length" class="mb-2 flex flex-wrap items-center gap-3 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm">
                     <span>{{ selected.length }} rows ticked, {{ money(selectedTotal) }} in all</span>
@@ -336,7 +401,17 @@ async function destroy() {
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ line.amount < 0 ? money(-line.amount) : '' }}</td>
                                 <td v-if="! isCard" class="border border-gray-300 px-2 py-2 text-right tabular-nums text-gray-600">{{ line.balance === null ? '' : money(line.balance) }}</td>
                                 <td class="border border-gray-300 px-2 py-2">
-                                    <span v-if="! line.matches.length" class="text-red-700">Not found</span>
+                                    <span v-if="line.return" class="block">
+                                        <span class="rounded bg-sky-100 px-1 text-[10px] font-semibold uppercase text-sky-800">Return</span>
+                                        <span class="ml-1 text-xs text-gray-700">
+                                            {{ line.amount > 0 ? 'of' : 'returned by' }} {{ line.return.date }} · {{ money(line.return.amount) }}<span v-if="line.return.description"> · {{ line.return.description }}</span>
+                                        </span>
+                                        <RouterLink v-if="! line.return.same_statement" :to="routeUrl('bankStatements.show', line.return.bank_statement_id)" target="_blank" class="ml-1 text-xs text-red-700 hover:underline">
+                                            on {{ statementPeriod(line.return) }}
+                                        </RouterLink>
+                                        <span v-else class="ml-1 text-xs text-gray-500">(this statement)</span>
+                                    </span>
+                                    <span v-if="! line.matches.length && ! line.return" class="text-red-700">Not found</span>
                                     <span v-for="match in line.matches" :key="match.key" class="block">
                                         <span class="text-xs text-gray-500">{{ match.document ?? 'Posting' }}</span>
                                         <span v-if="match.missing" class="text-red-700"> #{{ match.reference_id }} (deleted or changed)</span>
@@ -350,7 +425,8 @@ async function destroy() {
                                         <span v-if="match.automatic" class="ml-1 rounded bg-gray-100 px-1 text-[10px] uppercase text-gray-500" title="Matched automatically">auto</span>
                                     </span>
                                     <span v-if="line.status === 'partly'" class="block text-xs text-amber-800">
-                                        {{ money(line.matched_amount) }} of {{ money(line.amount) }} matched
+                                        <template v-if="line.return">{{ money(openAmount(line) - line.matched_amount) }} left after the return, match it to a posting (e.g. exchange difference)</template>
+                                        <template v-else>{{ money(line.matched_amount) }} of {{ money(line.amount) }} matched</template>
                                     </span>
                                 </td>
                                 <td v-if="canEdit" class="border border-gray-300 px-2 py-2 text-center">
@@ -451,6 +527,44 @@ async function destroy() {
                 <div class="flex gap-2">
                     <Button type="button" variant="primary" :loading="saving" :disabled="! picked.length && ! matching.hasMatches" @click="saveMatch">Save match</Button>
                     <Button type="button" @click="closeMatch">Cancel</Button>
+                </div>
+            </div>
+        </SideOverlay>
+
+        <SideOverlay :show="Boolean(returning)" :title="returning ? `Return link for ${money(returning.amount)} of ${returning.date}` : ''" :subtitle="returning ? [returning.counterparty, returning.description].filter(Boolean).join(' · ') : ''" @close="returning = null">
+            <div v-if="returning" class="space-y-4 text-sm">
+                <form class="flex gap-2" @submit.prevent="loadReturnCandidates">
+                    <InputText v-model="returnSearch" placeholder="Description or amount…" class="flex-1" />
+                    <Button type="submit" :loading="loadingReturns">Search</Button>
+                </form>
+                <p class="text-xs text-gray-500">
+                    Pick the row this one cancels out: {{ returning.amount > 0 ? 'the payment it returns' : 'the refund that came back' }},
+                    on this statement or any other statement of {{ statement.account.number }} {{ statement.account.name }}. The same amount is listed first.
+                    Both rows then count as reconciled with no entry in the app. If the amounts differ, the bigger row keeps the difference to match to a posting.
+                </p>
+
+                <div class="max-h-[28rem] overflow-y-auto rounded border border-gray-200">
+                    <label v-for="row in returnCandidates" :key="row.id" class="flex cursor-pointer items-start gap-2 border-b border-gray-100 px-2 py-1.5 hover:bg-gray-50">
+                        <input v-model="returnPicked" type="radio" :value="row.id" class="mt-1 accent-red-600">
+                        <span class="flex-1">
+                            <span class="font-medium">{{ row.date }}</span>
+                            <span class="text-gray-500"> · {{ row.same_statement ? 'this statement' : statementPeriod(row) }}</span>
+                            <span class="block text-xs text-gray-600">{{ [row.description, row.counterparty, row.reference].filter(Boolean).join(' · ') }}</span>
+                            <span v-if="row.matched_amount" class="block text-xs text-amber-800">Matched to postings ({{ money(row.matched_amount) }}): unmatch it first</span>
+                        </span>
+                        <span class="text-right tabular-nums" :class="Math.abs(row.amount + returning.amount) < 0.005 ? 'font-semibold text-green-700' : ''">{{ money(row.amount) }}</span>
+                    </label>
+                    <p v-if="loadingReturns && ! returnCandidates.length" class="px-2 py-3"><Loader /></p>
+                    <p v-else-if="! returnCandidates.length" class="px-2 py-3 text-gray-400">No row going the other way found. Is the other month's statement imported?</p>
+                </div>
+
+                <p v-if="returnPickedRow && Math.abs(returnPickedRow.amount + returning.amount) >= 0.005" class="text-xs text-gray-600">
+                    The amounts differ by {{ money(Math.abs(Math.abs(returnPickedRow.amount) - Math.abs(returning.amount))) }}; that stays open on the bigger row.
+                </p>
+                <Alert v-if="returnError" type="danger">{{ returnError }}</Alert>
+                <div class="flex gap-2">
+                    <Button type="button" variant="primary" :loading="savingReturn" :disabled="! returnPicked || returnPicked === returning.return?.id" @click="saveReturn">Save return link</Button>
+                    <Button type="button" @click="returning = null">Cancel</Button>
                 </div>
             </div>
         </SideOverlay>
