@@ -85,6 +85,12 @@ export const workspaces = [
                 ],
             },
             {
+                label: 'Due Bills',
+                items: [
+                    { label: 'Bills', to: '/suppliers/bills/due', canAny: ['supplierBills.listAllDue', 'supplierBills.listOwnDue'] },
+                ],
+            },
+            {
                 label: 'Pro Invoices',
                 items: [
                     { label: 'Pro Invoices', to: '/customers/pro-invoices', can: 'customerProInvoices.list' },
@@ -127,6 +133,7 @@ export const workspaces = [
                 items: [
                     { label: 'All Suppliers', to: '/suppliers', can: 'suppliers.list' },
                     { label: 'New Supplier', to: '/suppliers/create', can: 'suppliers.create' },
+                    { label: 'Due Bills', to: '/suppliers/bills/due', canAny: ['supplierBills.listAllDue', 'supplierBills.listOwnDue'] },
                 ],
             },
             { separator: true },
@@ -345,6 +352,7 @@ export const workspaces = [
                     { label: 'New Supplier', to: '/suppliers/create', can: 'suppliers.create' },
                     { label: 'Export', to: '/suppliers/export', can: 'suppliers.export' },
                     { label: 'Bills', to: '/suppliers/bills', can: 'supplierBills.list' },
+                    { label: 'Due Bills', to: '/suppliers/bills/due', canAny: ['supplierBills.listAllDue', 'supplierBills.listOwnDue'] },
                     { label: 'Credit Notes', to: '/suppliers/credit-notes', can: 'supplierCreditNotes.list' },
                     { label: 'Deposits', to: '/suppliers/deposits', can: 'supplierDeposits.list' },
                     { label: 'Payments', to: '/suppliers/payments', can: 'supplierPayments.list' },

@@ -4,6 +4,7 @@ const SuppliersManage = () => import('../../pages/Suppliers/Suppliers/Manage.vue
 const SuppliersShow = () => import('../../pages/Suppliers/Suppliers/Show.vue');
 const SuppliersReconcile = () => import('../../pages/Suppliers/Suppliers/Reconcile.vue');
 const SupplierBillsIndex = () => import('../../pages/Suppliers/Bills/Index.vue');
+const SupplierBillsDue = () => import('../../pages/Suppliers/Bills/Due.vue');
 const SupplierBillShow = () => import('../../pages/Suppliers/Bills/Show.vue');
 const SupplierCreditNoteShow = () => import('../../pages/Suppliers/CreditNotes/Show.vue');
 const SuppliersStatements = () => import('../../pages/Suppliers/Suppliers/Statements.vue');
@@ -45,6 +46,7 @@ export default [
 
     // Bills
     { path: '/suppliers/bills', name: 'supplierBills.list', component: SupplierBillsIndex },
+    { path: '/suppliers/bills/due', name: 'supplierBills.due', component: SupplierBillsDue },
     { path: '/suppliers/bills/:supplierId/create', name: 'supplierBills.create', component: SupplierBillsManage },
     { path: '/suppliers/bills/:id', name: 'supplierBills.show', component: SupplierBillShow },
     { path: '/suppliers/bills/:id/edit', name: 'supplierBills.edit', component: SupplierBillsManage },
