@@ -168,14 +168,6 @@ async function confirmDelete() {
                         <dd class="font-medium tabular-nums">{{ money(aqpInvoice.totals.sold_value) }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs uppercase text-gray-500">Buying total</dt>
-                        <dd class="tabular-nums">{{ money(aqpInvoice.totals.buying_value) }}</dd>
-                    </div>
-                    <div>
-                        <dt class="text-xs uppercase text-gray-500">SVC</dt>
-                        <dd class="tabular-nums">{{ money(aqpInvoice.totals.svc) }}</dd>
-                    </div>
-                    <div>
                         <dt class="text-xs uppercase text-gray-500">Department</dt>
                         <dd class="font-medium">{{ aqpInvoice.department ?? '—' }}</dd>
                     </div>
@@ -239,13 +231,11 @@ async function confirmDelete() {
                                 <th class="border border-gray-300 px-2 py-2">Destination</th>
                                 <th class="border border-gray-300 px-2 py-2 whitespace-nowrap">Travel dates</th>
                                 <th class="border border-gray-300 px-2 py-2 text-right">Sold</th>
-                                <th class="border border-gray-300 px-2 py-2 text-right">Buying</th>
-                                <th class="border border-gray-300 px-2 py-2 text-right">SVC</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-if="aqpInvoice.persons.length === 0">
-                                <td colspan="12" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
+                                <td colspan="10" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
                             </tr>
                             <tr v-for="(person, index) in aqpInvoice.persons" :key="person.id" class="hover:bg-gray-50">
                                 <td class="border border-gray-300 px-2 py-2 text-gray-500 tabular-nums">{{ index + 1 }}</td>
@@ -268,16 +258,12 @@ async function confirmDelete() {
                                     {{ person.order?.start_date }}<template v-if="person.order?.return_date"> – {{ person.order.return_date }}</template>
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.sold_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.buying_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.svc) }}</td>
                             </tr>
                         </tbody>
                         <tfoot v-if="aqpInvoice.persons.length">
                             <tr class="bg-gray-50 font-semibold">
                                 <td colspan="9" class="border border-gray-300 px-2 py-2 text-right">Total</td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.sold_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.buying_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.svc) }}</td>
                             </tr>
                         </tfoot>
                     </table>
