@@ -97,15 +97,6 @@ export const workspaces = [
                 ],
             },
             {
-                label: 'AQP Invoices',
-                items: [
-                    { label: 'AQP Invoices', to: '/customers/aqp-invoices', can: 'aqpInvoices.list' },
-                    { label: 'Departments Excel', to: '/customers/aqp-invoices/departments-excel', can: 'aqpInvoices.create' },
-                    { label: 'Invoice Prints', to: '/customers/aqp-prints', canAny: ['aqpPrints.list', 'aqpPrints.create'] },
-                    { label: 'Protokolimi', to: '/customers/aqp-protocols', canAny: ['aqpProtocols.list', 'aqpProtocols.upload'] },
-                ],
-            },
-            {
                 label: 'Credit Notes',
                 items: [
                     { label: 'Credit Notes', to: '/customers/credit-notes', canAny: ['customerCreditNotes.listAll', 'customerCreditNotes.listOwn'] },
