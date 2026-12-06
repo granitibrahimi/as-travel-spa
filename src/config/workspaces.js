@@ -97,6 +97,7 @@ export const workspaces = [
                     { label: 'AQP Invoices', to: '/customers/aqp-invoices', can: 'aqpInvoices.list' },
                     { label: 'AQP Departments Excel', to: '/customers/aqp-invoices/departments-excel', can: 'aqpInvoices.create' },
                     { label: 'AQP Invoice Prints', to: '/customers/aqp-prints', canAny: ['aqpPrints.list', 'aqpPrints.create'] },
+                    { label: 'Protokolimi', to: '/customers/aqp-protocols', canAny: ['aqpProtocols.list', 'aqpProtocols.upload'] },
                 ],
             },
             {
@@ -122,6 +123,7 @@ export const workspaces = [
                     { label: 'AQP Invoices', to: '/customers/aqp-invoices', can: 'aqpInvoices.list' },
                     { label: 'AQP Departments Excel', to: '/customers/aqp-invoices/departments-excel', can: 'aqpInvoices.create' },
                     { label: 'AQP Invoice Prints', to: '/customers/aqp-prints', canAny: ['aqpPrints.list', 'aqpPrints.create'] },
+                    { label: 'Protokolimi', to: '/customers/aqp-protocols', canAny: ['aqpProtocols.list', 'aqpProtocols.upload'] },
                     { label: 'Due Invoices', to: '/customers/invoices/due', canAny: ['customerInvoices.listAllDue', 'customerInvoices.listOwnDue'] },
                     { label: 'Credit Notes', to: '/customers/credit-notes', canAny: ['customerCreditNotes.listAll', 'customerCreditNotes.listOwn'] },
                     { label: 'Payments', to: '/customers/payments', canAny: ['customerPayments.viewAll', 'customerPayments.viewOwn'] },
@@ -340,6 +342,7 @@ export const workspaces = [
                     { label: 'AQP Invoices', to: '/customers/aqp-invoices', can: 'aqpInvoices.list' },
                     { label: 'AQP Departments Excel', to: '/customers/aqp-invoices/departments-excel', can: 'aqpInvoices.create' },
                     { label: 'AQP Invoice Prints', to: '/customers/aqp-prints', canAny: ['aqpPrints.list', 'aqpPrints.create'] },
+                    { label: 'Protokolimi', to: '/customers/aqp-protocols', canAny: ['aqpProtocols.list', 'aqpProtocols.upload'] },
                     { label: 'Due Invoices', to: '/customers/invoices/due', canAny: ['customerInvoices.listAllDue', 'customerInvoices.listOwnDue'] },
                     { label: 'Credit Notes', to: '/customers/credit-notes', canAny: ['customerCreditNotes.listAll', 'customerCreditNotes.listOwn'] },
                     { label: 'Financial Credit Notes', to: '/customers/gift-cards', can: 'customerGiftCards.list' },

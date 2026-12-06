@@ -63,6 +63,8 @@ const AqpInvoicesManage = () => import('../../pages/Customers/AqpInvoices/Manage
 const AqpInvoicesShow = () => import('../../pages/Customers/AqpInvoices/Show.vue');
 const AqpDepartmentsExcel = () => import('../../pages/Customers/AqpInvoices/DepartmentsExcel.vue');
 const AqpInvoicePrints = () => import('../../pages/Customers/AqpInvoices/Prints.vue');
+const AqpProtocols = () => import('../../pages/Customers/AqpInvoices/Protocols.vue');
+const AqpProtocolUpload = () => import('../../pages/Customers/AqpInvoices/ProtocolUpload.vue');
 const PersonsIndex = () => import('../../pages/Customers/Persons/Index.vue');
 const PersonsManage = () => import('../../pages/Customers/Persons/Manage.vue');
 const PersonsShow = () => import('../../pages/Customers/Persons/Show.vue');
@@ -126,6 +128,9 @@ export default [
     { path: '/customers/aqp-invoices/create', name: 'aqpInvoices.create', component: AqpInvoicesManage },
     { path: '/customers/aqp-invoices/departments-excel', name: 'aqpInvoices.departmentsExcel', component: AqpDepartmentsExcel },
     { path: '/customers/aqp-prints', name: 'aqpPrints.list', component: AqpInvoicePrints },
+    { path: '/customers/aqp-protocols', name: 'aqpProtocols.list', component: AqpProtocols },
+    { path: '/customers/aqp-protocols/upload', name: 'aqpProtocols.upload', component: AqpProtocolUpload },
+    { path: '/customers/aqp-protocols/uploads/:id', name: 'aqpProtocols.uploadShow', component: AqpProtocolUpload },
     { path: '/customers/aqp-invoices/:id/edit', name: 'aqpInvoices.edit', component: AqpInvoicesManage },
     { path: '/customers/aqp-invoices/:id', name: 'aqpInvoices.show', component: AqpInvoicesShow },
     { path: '/customers/refunds', name: 'customerRefunds.list', component: CustomerRefundsIndex },
