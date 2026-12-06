@@ -204,7 +204,7 @@ const dangerClass = 'block w-full rounded border border-red-200 px-3 py-2 text-l
     <ConfirmDialog
         :show="Boolean(toApprove)"
         title="Approve payment?"
-        :message="toApprove ? `Payment ${toApprove.gen_id} was paid on invoice create and is pending. Approving it confirms the payment and sends it to QuickBooks.` : ''"
+        :message="toApprove ? `Payment ${toApprove.gen_id} was paid on invoice create and is pending. Approving it confirms the payment.` : ''"
         confirm-label="Yes, approve"
         :processing="approving"
         @confirm="confirmApprove"

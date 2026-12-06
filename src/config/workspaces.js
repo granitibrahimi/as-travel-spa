@@ -527,13 +527,6 @@ export const workspaces = [
                     { label: 'Travel Options', to: '/travel-options', can: 'flights.search' },
                 ],
             },
-            {
-                label: 'QuickBooks',
-                items: [
-                    { label: 'Sync Data', to: '/quickbooks/sync', can: 'quickBooksSync.list' },
-                    { label: 'Counts', to: '/quickbooks/counts', can: 'quickBooksSync.counts' },
-                ],
-            },
         ]
     },
 ];
