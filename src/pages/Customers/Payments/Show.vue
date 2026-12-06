@@ -114,6 +114,12 @@ async function confirmUnlink() {
                                 <th class="w-40 border border-gray-300 bg-gray-50 px-2 py-2 text-left font-medium text-gray-600">Open amount</th>
                                 <td class="border border-gray-300 px-2 py-2 tabular-nums">{{ money(payment.open_amount) }}</td>
                             </tr>
+                            <tr v-if="payment.aqp_invoice">
+                                <th class="w-40 border border-gray-300 bg-gray-50 px-2 py-2 text-left font-medium text-gray-600">AQP invoice</th>
+                                <td class="border border-gray-300 px-2 py-2">
+                                    <RouterLink :to="routeUrl('aqpInvoices.show', payment.aqp_invoice.id)" class="text-red-600 hover:underline">{{ payment.aqp_invoice.gen_id }}</RouterLink>
+                                </td>
+                            </tr>
                             <tr>
                                 <th class="w-40 border border-gray-300 bg-gray-50 px-2 py-2 text-left font-medium text-gray-600">Payment method</th>
                                 <td class="border border-gray-300 px-2 py-2">{{ payment.payment_method.name }}</td>

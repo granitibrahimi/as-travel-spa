@@ -27,7 +27,7 @@ const router = useRouter();
 const notifications = useNotificationsStore();
 
 const { filters, response: apiResponse, loading, showFilters, activeCount, apply, clear, goToPage, reload } = useListFilters(
-    { q: '', customer_id: null, customer_name: '', from: '', to: '' },
+    { q: '', customer_id: null, customer_name: '', from: '', to: '', department: '' },
     async (params, { signal }) => castPaginated((await api.get('/customers/aqp-invoices', { params, signal })).data),
     // The customer's name rides along in the URL so the picker can show it again on Back.
     { urlOnly: ['customer_name'] },
@@ -97,6 +97,12 @@ const rowActions = (aqpInvoice) => [
                     />
                     <DateInput v-model="filters.from" label="From" />
                     <DateInput v-model="filters.to" label="To" />
+                    <div>
+                        <InputText v-model="filters.department" label="Department" placeholder="Any department" list="aqp-departments" />
+                        <datalist id="aqp-departments">
+                            <option v-for="department in apiResponse?.extra?.departments ?? []" :key="department" :value="department" />
+                        </datalist>
+                    </div>
                     <div class="flex items-end gap-2 md:col-span-4">
                         <Button type="submit" variant="primary" :loading="loading">Filter</Button>
                         <Button type="button" @click="clear">Clear</Button>
@@ -110,6 +116,7 @@ const rowActions = (aqpInvoice) => [
                         <tr class="text-left text-xs uppercase text-gray-500">
                             <th class="border border-gray-300 px-2 py-2" style="width: 130px;">Gen ID</th>
                             <th class="border border-gray-300 px-2 py-2">Customer</th>
+                            <th class="border border-gray-300 px-2 py-2">Department</th>
                             <th class="border border-gray-300 px-2 py-2 whitespace-nowrap" style="width: 110px;">Date</th>
                             <th class="border border-gray-300 px-2 py-2 text-right" style="width: 90px;">Persons</th>
                             <th class="border border-gray-300 px-2 py-2 text-right" style="width: 130px;">Amount</th>
@@ -120,10 +127,10 @@ const rowActions = (aqpInvoice) => [
                     </thead>
                     <tbody>
                         <tr v-if="loading || ! apiResponse">
-                            <td colspan="8" class="border border-gray-300 px-2 py-2"><Loader /></td>
+                            <td colspan="9" class="border border-gray-300 px-2 py-2"><Loader /></td>
                         </tr>
                         <tr v-else-if="apiResponse.data.length === 0">
-                            <td colspan="8" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No AQP invoices found.</td>
+                            <td colspan="9" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No AQP invoices found.</td>
                         </tr>
                         <tr v-for="aqpInvoice in (loading ? [] : apiResponse?.data ?? [])" :key="aqpInvoice.id" class="hover:bg-gray-50">
                             <td class="border border-gray-300 px-2 py-2 font-medium">
@@ -131,6 +138,7 @@ const rowActions = (aqpInvoice) => [
                                 <span v-else>{{ aqpInvoice.gen_id }}</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">{{ aqpInvoice.customer?.name ?? '—' }}</td>
+                            <td class="border border-gray-300 px-2 py-2">{{ aqpInvoice.department ?? '—' }}</td>
                             <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ aqpInvoice.on_date }}</td>
                             <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ aqpInvoice.persons_count }}</td>
                             <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.amount) }}</td>

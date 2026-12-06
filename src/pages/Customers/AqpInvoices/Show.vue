@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import { money } from '../../../helpers/money';
 import api from '../../../helpers/api';
@@ -31,15 +31,71 @@ async function downloadPdf(version) {
     }
 }
 
+// Departments Excel: download it for the customer, upload it back filled in;
+// the AQP invoice is then split into one per department.
+const downloadingExcel = ref(false);
+const uploading = ref(false);
+const fileInput = ref(null);
+const splitResult = ref(null);
+
+async function downloadDepartmentsExcel() {
+    downloadingExcel.value = true;
+
+    try {
+        await downloadFile(`/customers/aqp-invoices/${aqpInvoice.value.id}/departments-excel`, {
+            fallbackName: `AqpInvoice-${aqpInvoice.value.gen_id}-departments.xlsx`,
+        });
+    } catch {
+        notifications.push({ type: 'error', message: 'Could not download the Excel.' });
+    } finally {
+        downloadingExcel.value = false;
+    }
+}
+
+async function uploadDepartmentsExcel(event) {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+
+    if (! file) {
+        return;
+    }
+
+    uploading.value = true;
+
+    try {
+        const body = new FormData();
+        body.append('file', file);
+        const { data } = await api.post(`/customers/aqp-invoices/${aqpInvoice.value.id}/departments-excel`, body);
+        splitResult.value = castResource(data);
+        await load();
+    } catch (error) {
+        notifications.push({ type: 'error', message: error.response?.data?.errors?.file?.[0] ?? 'Could not read the Excel.' });
+    } finally {
+        uploading.value = false;
+    }
+}
+
+const canRegisterPayment = () => auth.can('aqpInvoices.registerPayment') && auth.can('customerPayments.create')
+    && (aqpInvoice.value?.payment?.open_amount ?? 0) > 0;
+
 const pdfItems = () => (aqpInvoice.value?.pdf_versions ?? []).map((version) => ({ label: `PDF: ${version.label}`, action: () => downloadPdf(version) }));
 
 const aqpInvoice = ref(null);
 const confirmingDelete = ref(false);
 const deleting = ref(false);
 
-onMounted(async () => {
+async function load() {
     const { data } = await api.get(`/customers/aqp-invoices/${route.params.id}`);
     aqpInvoice.value = castResource(data);
+}
+
+onMounted(load);
+// Links to the AQP invoices made by a split reuse this page.
+watch(() => route.params.id, (id) => {
+    if (id) {
+        splitResult.value = null;
+        load();
+    }
 });
 
 async function confirmDelete() {
@@ -65,6 +121,14 @@ async function confirmDelete() {
         <div v-else class="space-y-6">
             <FullWidthBox :title="`AQP invoice ${aqpInvoice.gen_id}`" :collapsible="false">
                 <template #actions>
+                    <Button
+                        v-if="canRegisterPayment()"
+                        size="sm"
+                        variant="primary"
+                        class="mr-2"
+                        :href="routeUrl('customerPayments.create', { customer: aqpInvoice.customer.id, aqp_invoice_id: aqpInvoice.id })"
+                        @click.prevent="router.push(routeUrl('customerPayments.create', { customer: aqpInvoice.customer.id, aqp_invoice_id: aqpInvoice.id }))"
+                    >Register payment</Button>
                     <DropdownMenu v-if="pdfItems().length" :items="pdfItems()" class="mr-2" />
                     <Button
                         v-if="auth.can('aqpInvoices.edit')"
@@ -104,18 +168,52 @@ async function confirmDelete() {
                         <dd class="font-medium tabular-nums">{{ money(aqpInvoice.totals.sold_value) }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs uppercase text-gray-500">Buying total</dt>
-                        <dd class="tabular-nums">{{ money(aqpInvoice.totals.buying_value) }}</dd>
+                        <dt class="text-xs uppercase text-gray-500">Department</dt>
+                        <dd class="font-medium">{{ aqpInvoice.department ?? '—' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs uppercase text-gray-500">SVC</dt>
-                        <dd class="tabular-nums">{{ money(aqpInvoice.totals.svc) }}</dd>
+                        <dt class="text-xs uppercase text-gray-500">Still open on the invoices</dt>
+                        <dd class="font-medium tabular-nums" :class="aqpInvoice.payment.open_amount > 0 ? 'text-red-600' : 'text-green-700'">
+                            {{ aqpInvoice.payment.open_amount > 0 ? money(aqpInvoice.payment.open_amount) : 'Paid' }}
+                        </dd>
+                    </div>
+                    <div v-if="aqpInvoice.payment.payments.length" class="sm:col-span-2">
+                        <dt class="text-xs uppercase text-gray-500">Payments</dt>
+                        <dd>
+                            <span v-for="(payment, index) in aqpInvoice.payment.payments" :key="payment.id">
+                                <RouterLink :to="routeUrl('customerPayments.show', payment.id)" class="text-red-600 hover:underline">{{ payment.gen_id }}</RouterLink>
+                                <span class="text-gray-500"> {{ payment.on_date }}, {{ money(payment.amount) }}</span><template v-if="index < aqpInvoice.payment.payments.length - 1">; </template>
+                            </span>
+                        </dd>
                     </div>
                     <div v-if="aqpInvoice.note" class="sm:col-span-2 lg:col-span-4">
                         <dt class="text-xs uppercase text-gray-500">Note</dt>
                         <dd class="whitespace-pre-line">{{ aqpInvoice.note }}</dd>
                     </div>
                 </dl>
+            </FullWidthBox>
+
+            <FullWidthBox title="Departments" :collapsible="false">
+                <p class="mb-3 text-sm text-gray-600">
+                    Download the persons as Excel, send it to the customer to fill in the DEPARTMENT column, then upload it here.
+                    Each department becomes its own AQP invoice. Rows left empty stay on this one.
+                </p>
+                <div class="flex flex-wrap items-center gap-2">
+                    <Button size="sm" :loading="downloadingExcel" @click="downloadDepartmentsExcel">Download departments Excel</Button>
+                    <template v-if="auth.can('aqpInvoices.edit')">
+                        <Button size="sm" variant="primary" :loading="uploading" @click="fileInput?.click()">Upload filled Excel</Button>
+                        <input ref="fileInput" type="file" accept=".xlsx,.xls,.csv" class="hidden" @change="uploadDepartmentsExcel">
+                    </template>
+                </div>
+                <div v-if="splitResult" class="mt-3 rounded border border-green-200 bg-green-50 px-3 py-2 text-sm text-green-800">
+                    <p class="font-medium">Split into {{ splitResult.length }} AQP invoice{{ splitResult.length === 1 ? '' : 's' }}:</p>
+                    <ul class="mt-1 list-disc pl-5">
+                        <li v-for="item in splitResult" :key="item.id">
+                            <RouterLink :to="routeUrl('aqpInvoices.show', item.id)" class="font-medium hover:underline">{{ item.gen_id }}</RouterLink>
+                            {{ item.department ?? 'no department' }}, {{ item.persons_count }} persons
+                        </li>
+                    </ul>
+                </div>
             </FullWidthBox>
 
             <FullWidthBox title="Persons" :collapsible="false">
@@ -126,20 +224,18 @@ async function confirmDelete() {
                                 <th class="border border-gray-300 px-2 py-2" style="width: 40px;">#</th>
                                 <th class="border border-gray-300 px-2 py-2">Invoice</th>
                                 <th class="border border-gray-300 px-2 py-2 whitespace-nowrap">Inv. date</th>
-                                <th class="border border-gray-300 px-2 py-2">Department</th>
+                                <th class="border border-gray-300 px-2 py-2" title="Department set on the regular invoice">Inv. department</th>
                                 <th class="border border-gray-300 px-2 py-2">Traveller</th>
                                 <th class="border border-gray-300 px-2 py-2">Ticket</th>
                                 <th class="border border-gray-300 px-2 py-2">Product / Supplier</th>
                                 <th class="border border-gray-300 px-2 py-2">Destination</th>
                                 <th class="border border-gray-300 px-2 py-2 whitespace-nowrap">Travel dates</th>
                                 <th class="border border-gray-300 px-2 py-2 text-right">Sold</th>
-                                <th class="border border-gray-300 px-2 py-2 text-right">Buying</th>
-                                <th class="border border-gray-300 px-2 py-2 text-right">SVC</th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-if="aqpInvoice.persons.length === 0">
-                                <td colspan="12" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
+                                <td colspan="10" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
                             </tr>
                             <tr v-for="(person, index) in aqpInvoice.persons" :key="person.id" class="hover:bg-gray-50">
                                 <td class="border border-gray-300 px-2 py-2 text-gray-500 tabular-nums">{{ index + 1 }}</td>
@@ -162,16 +258,12 @@ async function confirmDelete() {
                                     {{ person.order?.start_date }}<template v-if="person.order?.return_date"> – {{ person.order.return_date }}</template>
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.sold_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.buying_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.svc) }}</td>
                             </tr>
                         </tbody>
                         <tfoot v-if="aqpInvoice.persons.length">
                             <tr class="bg-gray-50 font-semibold">
                                 <td colspan="9" class="border border-gray-300 px-2 py-2 text-right">Total</td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.sold_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.buying_value) }}</td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.svc) }}</td>
                             </tr>
                         </tfoot>
                     </table>
