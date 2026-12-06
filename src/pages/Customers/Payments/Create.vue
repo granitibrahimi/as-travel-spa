@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue';
 import { todayApiDate } from '../../../helpers/date';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 import api from '../../../helpers/api';
+import { money } from '../../../helpers/money';
 import { castResource, castMutation } from '../../../types/responses.js';
 import { routeUrl } from '../../../helpers/route.js';
 import AppLayout from '../../../layouts/AppLayout.vue';
@@ -23,6 +24,10 @@ const route = useRoute();
 const router = useRouter();
 
 const customerId = route.params.customer;
+// Opened from an AQP invoice ("Register payment"): the amount is pre-filled
+// with what is still open on its invoices, and saving pays those invoices.
+const aqpInvoiceId = route.query.aqp_invoice_id ? Number(route.query.aqp_invoice_id) : null;
+const aqpInvoice = ref(null);
 
 const form = reactive({
     payment_method_id: null,
@@ -44,6 +49,14 @@ const loaded = ref(false);
 onMounted(async () => {
     const { data } = await api.get(`/customers/customers/${customerId}`);
     customer.value = castResource(data);
+
+    if (aqpInvoiceId) {
+        const aqp = castResource((await api.get(`/customers/aqp-invoices/${aqpInvoiceId}`)).data);
+        aqpInvoice.value = aqp;
+        form.amount = aqp.payment?.open_amount ?? null;
+        form.notes = `AQP invoice ${aqp.gen_id}`;
+    }
+
     loaded.value = true;
 });
 
@@ -56,8 +69,12 @@ async function submit() {
     errors.value = {};
 
     try {
-        const { data } = await api.post('/customers/payments', { ...form, customer_id: customerId });
-        router.push(routeUrl('customerPayments.show', castMutation(data).id));
+        const { data } = await api.post('/customers/payments', {
+            ...form,
+            customer_id: customerId,
+            ...(aqpInvoiceId ? { aqp_invoice_id: aqpInvoiceId } : {}),
+        });
+        router.push(aqpInvoiceId ? routeUrl('aqpInvoices.show', aqpInvoiceId) : routeUrl('customerPayments.show', castMutation(data).id));
     } catch (error) {
         if (error.response?.status === 422) {
             errors.value = Object.fromEntries(
@@ -88,6 +105,30 @@ async function submit() {
                         <InputText v-model="form.transaction_nr" label="Transaction #" :error="errors.transaction_nr" />
                         <InputText v-model="form.reference" label="Reference" :error="errors.reference" />
                     </div>
+                    <div v-if="aqpInvoice" class="mt-4 rounded border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm text-indigo-900">
+                        <p class="font-medium">From AQP invoice {{ aqpInvoice.gen_id }}: saving pays these invoices (oldest first, up to the amount).</p>
+                        <p v-if="errors.aqp_invoice_id" class="mt-1 text-red-700">{{ errors.aqp_invoice_id }}</p>
+                        <table class="mt-2 w-full text-xs">
+                            <thead>
+                                <tr class="text-left text-indigo-700">
+                                    <th class="py-1">Invoice</th>
+                                    <th class="py-1">Date</th>
+                                    <th class="py-1 text-right">Persons on AQP</th>
+                                    <th class="py-1 text-right">Open</th>
+                                    <th class="py-1 text-right">To pay</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="row in aqpInvoice.payment.allocations" :key="row.invoice_id" class="border-t border-indigo-100">
+                                    <td class="py-1">{{ row.gen_id }}</td>
+                                    <td class="py-1">{{ row.on_date }}</td>
+                                    <td class="py-1 text-right tabular-nums">{{ money(row.persons_amount) }}</td>
+                                    <td class="py-1 text-right tabular-nums">{{ money(row.open_amount) }}</td>
+                                    <td class="py-1 text-right font-medium tabular-nums">{{ money(row.to_pay) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
                     <div class="mt-4">
                         <Textarea v-model="form.notes" label="Notes" :error="errors.notes" />
                     </div>
@@ -95,7 +136,7 @@ async function submit() {
             </div>
 
             <footer class="flex items-center justify-end gap-3 rounded-lg border border-gray-200 bg-white px-6 py-3 shadow-lg">
-                <RouterLink :to="routeUrl('customers.show', customerId)" class="rounded border border-gray-300 px-4 py-1.5 text-sm hover:bg-gray-50">Cancel</RouterLink>
+                <RouterLink :to="aqpInvoiceId ? routeUrl('aqpInvoices.show', aqpInvoiceId) : routeUrl('customers.show', customerId)" class="rounded border border-gray-300 px-4 py-1.5 text-sm hover:bg-gray-50">Cancel</RouterLink>
                 <Button type="submit" variant="primary" :disabled="processing || ! loaded">
                     {{ processing ? 'Saving…' : 'Create payment' }}
                 </Button>

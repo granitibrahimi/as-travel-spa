@@ -28,6 +28,7 @@ const form = reactive({
     customer_id: route.query.customer_id ? Number(route.query.customer_id) : null,
     on_date: todayApiDate(),
     note: '',
+    department: '',
 });
 const customerLabel = ref(route.query.customer_name ? String(route.query.customer_name) : '');
 const genId = ref('');
@@ -161,6 +162,7 @@ onMounted(async () => {
         customerLabel.value = aqpInvoice.customer?.name ?? '';
         form.on_date = aqpInvoice.on_date;
         form.note = aqpInvoice.note ?? '';
+        form.department = aqpInvoice.department ?? '';
         ownPersons.value = aqpInvoice.persons ?? [];
         selected.value = new Set(ownPersons.value.map((person) => person.id));
         loaded.value = true;
@@ -182,6 +184,7 @@ async function submit() {
     const payload = {
         on_date: form.on_date,
         note: form.note,
+        department: form.department,
         person_ids: selectedRows.value.map((person) => person.id),
     };
 
@@ -218,7 +221,7 @@ const title = computed(() => (isEdit ? `Edit AQP invoice ${genId.value}` : 'New 
         <Loader v-if="! loaded" />
         <form v-else class="space-y-6" @submit.prevent="submit">
             <FullWidthBox :title="title" :collapsible="false">
-                <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
+                <div class="grid grid-cols-1 gap-4 md:grid-cols-4">
                     <div>
                         <AsyncSelect
                             v-if="! isEdit"
@@ -233,6 +236,7 @@ const title = computed(() => (isEdit ? `Edit AQP invoice ${genId.value}` : 'New 
                         <InputText v-else :model-value="customerLabel" label="Customer" disabled />
                     </div>
                     <DateInput v-model="form.on_date" label="Date *" :error="errors.on_date" />
+                    <InputText v-model="form.department" label="Department" placeholder="Free text, e.g. Kufiri" :error="errors.department" />
                     <Textarea v-model="form.note" label="Note" :error="errors.note" :rows="1" />
                 </div>
             </FullWidthBox>
@@ -271,7 +275,7 @@ const title = computed(() => (isEdit ? `Edit AQP invoice ${genId.value}` : 'New 
                                 </th>
                                 <th class="border border-gray-300 px-2 py-2">Invoice</th>
                                 <th class="border border-gray-300 px-2 py-2 whitespace-nowrap">Inv. date</th>
-                                <th class="border border-gray-300 px-2 py-2">Department</th>
+                                <th class="border border-gray-300 px-2 py-2" title="Department set on the regular invoice">Inv. department</th>
                                 <th class="border border-gray-300 px-2 py-2">Traveller</th>
                                 <th class="border border-gray-300 px-2 py-2">Ticket</th>
                                 <th class="border border-gray-300 px-2 py-2">Product / Supplier</th>
