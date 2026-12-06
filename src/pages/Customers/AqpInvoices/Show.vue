@@ -20,11 +20,10 @@ const router = useRouter();
 const auth = useAuthStore();
 const notifications = useNotificationsStore();
 
-async function downloadPdf(version) {
+async function downloadPdf() {
     try {
         await downloadFile(`/customers/aqp-invoices/${aqpInvoice.value.id}/pdf`, {
-            fallbackName: `AqpInvoice-${aqpInvoice.value.gen_id}-${version.key}.pdf`,
-            config: { params: { version: version.key } },
+            fallbackName: `Fatura-${aqpInvoice.value.gen_id}.pdf`,
         });
     } catch {
         notifications.push({ type: 'error', message: 'Could not download the PDF.' });
@@ -78,7 +77,7 @@ async function uploadDepartmentsExcel(event) {
 const canRegisterPayment = () => auth.can('aqpInvoices.registerPayment') && auth.can('customerPayments.create')
     && (aqpInvoice.value?.payment?.open_amount ?? 0) > 0;
 
-const pdfItems = () => (aqpInvoice.value?.pdf_versions ?? []).map((version) => ({ label: `PDF: ${version.label}`, action: () => downloadPdf(version) }));
+const pdfItems = () => [{ label: 'Shkarko Faturen', action: downloadPdf }];
 
 const aqpInvoice = ref(null);
 const confirmingDelete = ref(false);

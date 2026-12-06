@@ -1,5 +1,5 @@
 <script setup>
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { RouterLink, useRouter } from 'vue-router';
 import { money } from '../../../helpers/money';
 import api from '../../../helpers/api';
@@ -52,14 +52,10 @@ async function confirmDelete() {
     }
 }
 
-// PDF layouts come from the API (one per institution).
-const pdfVersions = computed(() => apiResponse.value?.extra?.pdf_versions ?? []);
-
-async function downloadPdf(aqpInvoice, version) {
+async function downloadPdf(aqpInvoice) {
     try {
         await downloadFile(`/customers/aqp-invoices/${aqpInvoice.id}/pdf`, {
-            fallbackName: `AqpInvoice-${aqpInvoice.gen_id}-${version.key}.pdf`,
-            config: { params: { version: version.key } },
+            fallbackName: `Fatura-${aqpInvoice.gen_id}.pdf`,
         });
     } catch {
         notifications.push({ type: 'error', message: 'Could not download the PDF.' });
@@ -69,7 +65,7 @@ async function downloadPdf(aqpInvoice, version) {
 const rowActions = (aqpInvoice) => [
     ...(auth.can('aqpInvoices.show') ? [{ label: 'View', href: routeUrl('aqpInvoices.show', aqpInvoice.id) }] : []),
     ...(auth.can('aqpInvoices.edit') ? [{ label: 'Edit', href: routeUrl('aqpInvoices.edit', aqpInvoice.id) }] : []),
-    ...(auth.canAny(['aqpInvoices.show', 'aqpInvoices.edit']) ? pdfVersions.value.map((version) => ({ label: `PDF: ${version.label}`, action: () => downloadPdf(aqpInvoice, version) })) : []),
+    ...(auth.canAny(['aqpInvoices.show', 'aqpInvoices.edit']) ? [{ label: 'Shkarko Faturen', action: () => downloadPdf(aqpInvoice) }] : []),
     ...(auth.can('aqpInvoices.delete') ? [{ label: 'Delete', danger: true, action: () => (toDelete.value = aqpInvoice) }] : []),
 ];
 </script>
