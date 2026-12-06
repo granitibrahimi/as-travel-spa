@@ -119,7 +119,7 @@ async function submit() {
                                 </tr>
                             </thead>
                             <tbody>
-                                <tr v-for="row in aqpInvoice.payment.allocations" :key="row.invoice_id" class="border-t border-indigo-100">
+                                <tr v-for="row in aqpInvoice.payment.allocations.slice(0, 4)" :key="row.invoice_id" class="border-t border-indigo-100">
                                     <td class="py-1">{{ row.gen_id }}</td>
                                     <td class="py-1">{{ row.on_date }}</td>
                                     <td class="py-1 text-right tabular-nums">{{ money(row.persons_amount) }}</td>
@@ -128,6 +128,10 @@ async function submit() {
                                 </tr>
                             </tbody>
                         </table>
+                        <p class="mt-2 text-xs">
+                            <template v-if="aqpInvoice.payment.allocations.length > 4">Showing 4 of {{ aqpInvoice.payment.allocations.length }} invoices. </template>
+                            <a :href="routeUrl('aqpInvoices.show', aqpInvoice.id)" target="_blank" rel="noopener" class="font-medium text-indigo-700 underline hover:text-indigo-900">Open AQP invoice {{ aqpInvoice.gen_id }} in a new tab</a>
+                        </p>
                     </div>
                     <div class="mt-4">
                         <Textarea v-model="form.notes" label="Notes" :error="errors.notes" />
