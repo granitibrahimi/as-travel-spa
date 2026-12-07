@@ -11,6 +11,7 @@ import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
 import InputText from '../../../components/Form/InputText.vue';
 import Textarea from '../../../components/Form/Textarea.vue';
+import Select from '../../../components/Form/Select.vue';
 import DateInput from '../../../components/Form/DateInput.vue';
 import AsyncSelect from '../../../components/Form/AsyncSelect.vue';
 import Loader from '../../../components/Loader.vue';
@@ -37,6 +38,16 @@ const genId = ref('');
 const ownPersons = ref([]);
 // The customer's persons that aren't on any AQP invoice.
 const available = ref([]);
+// The customer's departments (AQP Invoices > Departments); the AQP invoice can
+// only take one of these. An older free-text value stays selectable on edit.
+const customerDepartments = ref([]);
+const departmentOptions = computed(() => {
+    const names = [...customerDepartments.value];
+    if (form.department && ! names.includes(form.department)) {
+        names.unshift(form.department);
+    }
+    return names.map((name) => ({ value: name, label: name }));
+});
 const truncated = ref(false);
 const limit = ref(0);
 const selected = ref(new Set());
@@ -134,6 +145,7 @@ async function loadPersons() {
         available.value = result.persons ?? [];
         truncated.value = Boolean(result.truncated);
         limit.value = result.limit ?? 0;
+        customerDepartments.value = result.departments ?? [];
     } finally {
         loadingPersons.value = false;
     }
@@ -236,7 +248,7 @@ const title = computed(() => (isEdit ? `Edit AQP invoice ${genId.value}` : 'New 
                         <InputText v-else :model-value="customerLabel" label="Customer" disabled />
                     </div>
                     <DateInput v-model="form.on_date" label="Date *" :error="errors.on_date" />
-                    <InputText v-model="form.department" label="Department" placeholder="Free text, e.g. Kufiri" :error="errors.department" />
+                    <Select v-model="form.department" label="Department" :options="departmentOptions" :placeholder="departmentOptions.length ? 'No department' : 'No departments for this customer'" :error="errors.department" />
                     <Textarea v-model="form.note" label="Note" :error="errors.note" :rows="1" />
                 </div>
             </FullWidthBox>

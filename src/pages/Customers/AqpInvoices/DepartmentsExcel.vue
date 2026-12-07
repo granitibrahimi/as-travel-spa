@@ -43,8 +43,8 @@ async function download() {
             fallbackName: `AQP-departments-${customerId.value}.xlsx`,
             config: { params: { customer_id: customerId.value } },
         });
-    } catch {
-        notifications.push({ type: 'error', message: 'Could not download the Excel.' });
+    } catch (error) {
+        notifications.push({ type: 'error', message: error.response?.data?.errors?.customer_id?.[0] ?? 'Could not download the Excel.' });
     } finally {
         downloading.value = false;
     }
@@ -87,7 +87,7 @@ async function upload(event) {
         <FullWidthBox title="AQP Departments Excel" :collapsible="false">
             <p class="mb-4 text-sm text-gray-600">
                 Pick a customer and download every traveller that is not on an AQP invoice yet. Send the Excel to fill in the
-                <strong>DEPARTMENT</strong> column, then upload it here: one AQP invoice is created per department.
+                <strong>DEPARTMENT</strong> column (a dropdown with the customer's departments, set under AQP Invoices &gt; Departments), then upload it here: one AQP invoice is created per department.
                 Rows left without a department are skipped and stay available.
             </p>
 

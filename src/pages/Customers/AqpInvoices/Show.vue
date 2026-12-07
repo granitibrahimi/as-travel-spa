@@ -44,8 +44,8 @@ async function downloadDepartmentsExcel() {
         await downloadFile(`/customers/aqp-invoices/${aqpInvoice.value.id}/departments-excel`, {
             fallbackName: `AqpInvoice-${aqpInvoice.value.gen_id}-departments.xlsx`,
         });
-    } catch {
-        notifications.push({ type: 'error', message: 'Could not download the Excel.' });
+    } catch (error) {
+        notifications.push({ type: 'error', message: error.response?.data?.errors?.customer_id?.[0] ?? 'Could not download the Excel.' });
     } finally {
         downloadingExcel.value = false;
     }
