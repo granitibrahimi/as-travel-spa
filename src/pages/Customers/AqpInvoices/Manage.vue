@@ -60,13 +60,13 @@ const processing = ref(false);
 
 const rows = computed(() => {
     const own = ownPersons.value.filter((person) => matchesFilters(person));
-    const ownIds = new Set(ownPersons.value.map((person) => person.id));
+    const ownIds = new Set(ownPersons.value.map((person) => person.key));
 
-    return [...own, ...available.value.filter((person) => ! ownIds.has(person.id))];
+    return [...own, ...available.value.filter((person) => ! ownIds.has(person.key))];
 });
 
 const selectedRows = computed(() => [...ownPersons.value, ...available.value]
-    .filter((person, index, all) => selected.value.has(person.id) && all.findIndex((p) => p.id === person.id) === index));
+    .filter((person, index, all) => selected.value.has(person.key) && all.findIndex((p) => p.key === person.key) === index));
 
 const selectedTotals = computed(() => {
     const sold = selectedRows.value.reduce((sum, person) => sum + Number(person.sold_value || 0), 0);
@@ -75,7 +75,7 @@ const selectedTotals = computed(() => {
     return { count: selectedRows.value.length, sold, buying, svc: sold - buying };
 });
 
-const allVisibleSelected = computed(() => rows.value.length > 0 && rows.value.every((person) => selected.value.has(person.id)));
+const allVisibleSelected = computed(() => rows.value.length > 0 && rows.value.every((person) => selected.value.has(person.key)));
 
 function matchesFilters(person) {
     // Own persons follow the same search the server applies to the free ones.
@@ -107,10 +107,10 @@ function toSortable(dmy) {
 function toggle(person) {
     const next = new Set(selected.value);
 
-    if (next.has(person.id)) {
-        next.delete(person.id);
+    if (next.has(person.key)) {
+        next.delete(person.key);
     } else {
-        next.add(person.id);
+        next.add(person.key);
     }
 
     selected.value = next;
@@ -120,7 +120,7 @@ function toggleAll() {
     const next = new Set(selected.value);
     const select = ! allVisibleSelected.value;
 
-    rows.value.forEach((person) => (select ? next.add(person.id) : next.delete(person.id)));
+    rows.value.forEach((person) => (select ? next.add(person.key) : next.delete(person.key)));
     selected.value = next;
 }
 
@@ -176,7 +176,7 @@ onMounted(async () => {
         form.note = aqpInvoice.note ?? '';
         form.department = aqpInvoice.department ?? '';
         ownPersons.value = aqpInvoice.persons ?? [];
-        selected.value = new Set(ownPersons.value.map((person) => person.id));
+        selected.value = new Set(ownPersons.value.map((person) => person.key));
         loaded.value = true;
     }
 
@@ -197,7 +197,9 @@ async function submit() {
         on_date: form.on_date,
         note: form.note,
         department: form.department,
-        person_ids: selectedRows.value.map((person) => person.id),
+        person_ids: selectedRows.value.filter((person) => person.kind !== 'credit_note').map((person) => person.id),
+        // Credit note travellers count with a minus amount.
+        credit_person_ids: selectedRows.value.filter((person) => person.kind === 'credit_note').map((person) => person.id),
     };
 
     try {
@@ -308,16 +310,17 @@ const title = computed(() => (isEdit ? `Edit AQP invoice ${genId.value}` : 'New 
                             <template v-else>
                                 <tr
                                     v-for="person in rows"
-                                    :key="person.id"
+                                    :key="person.key"
                                     class="cursor-pointer"
-                                    :class="selected.has(person.id) ? 'bg-red-50/60' : 'hover:bg-gray-50'"
+                                    :class="selected.has(person.key) ? 'bg-red-50/60' : 'hover:bg-gray-50'"
                                     @click="toggle(person)"
                                 >
                                     <td class="border border-gray-300 px-2 py-2 text-center">
-                                        <input type="checkbox" :checked="selected.has(person.id)" :aria-label="`Select ${person.name_surname}`" @click.stop @change="toggle(person)">
+                                        <input type="checkbox" :checked="selected.has(person.key)" :aria-label="`Select ${person.name_surname}`" @click.stop @change="toggle(person)">
                                     </td>
                                     <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">
-                                        <RouterLink v-if="person.invoice" :to="routeUrl('customerInvoices.show', person.invoice.id)" target="_blank" class="text-red-600 hover:underline" @click.stop>{{ person.invoice.gen_id }}</RouterLink>
+                                        <RouterLink v-if="person.invoice" :to="person.kind === 'credit_note' ? routeUrl('customerCreditNotes.show', person.invoice.id) : routeUrl('customerInvoices.show', person.invoice.id)" target="_blank" class="text-red-600 hover:underline" @click.stop>{{ person.invoice.gen_id }}</RouterLink>
+                                        <span v-if="person.kind === 'credit_note'" class="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-800">Credit note</span>
                                     </td>
                                     <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ person.invoice?.on_date }}</td>
                                     <td class="border border-gray-300 px-2 py-2">{{ person.invoice?.department ?? '—' }}</td>

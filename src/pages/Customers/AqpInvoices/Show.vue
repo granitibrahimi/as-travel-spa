@@ -97,6 +97,30 @@ watch(() => route.params.id, (id) => {
     }
 });
 
+// Remove one traveller from the AQP invoice (it is freed for another one);
+// the totals are recalculated by reloading.
+const toRemove = ref(null);
+const removing = ref(false);
+const canRemove = () => auth.can('aqpInvoices.edit') && (aqpInvoice.value?.persons?.length ?? 0) > 1;
+
+async function confirmRemove() {
+    if (removing.value) {
+        return;
+    }
+
+    removing.value = true;
+
+    try {
+        await api.post(`/customers/aqp-invoices/${aqpInvoice.value.id}/remove-person`, { kind: toRemove.value.kind ?? 'invoice', id: toRemove.value.id });
+        toRemove.value = null;
+        await load();
+    } catch (error) {
+        notifications.push({ type: 'error', message: error.response?.data?.errors?.id?.[0] ?? 'Could not remove the traveller.' });
+    } finally {
+        removing.value = false;
+    }
+}
+
 async function confirmDelete() {
     if (deleting.value) {
         return;
@@ -230,16 +254,18 @@ async function confirmDelete() {
                                 <th class="border border-gray-300 px-2 py-2">Destination</th>
                                 <th class="border border-gray-300 px-2 py-2 whitespace-nowrap">Travel dates</th>
                                 <th class="border border-gray-300 px-2 py-2 text-right">Sold</th>
+                                <th v-if="canRemove()" class="border border-gray-300 px-2 py-2" style="width: 44px;"></th>
                             </tr>
                         </thead>
                         <tbody>
                             <tr v-if="aqpInvoice.persons.length === 0">
-                                <td colspan="10" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
+                                <td :colspan="canRemove() ? 11 : 10" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No persons on this AQP invoice.</td>
                             </tr>
-                            <tr v-for="(person, index) in aqpInvoice.persons" :key="person.id" class="hover:bg-gray-50">
+                            <tr v-for="(person, index) in aqpInvoice.persons" :key="person.key ?? person.id" class="hover:bg-gray-50">
                                 <td class="border border-gray-300 px-2 py-2 text-gray-500 tabular-nums">{{ index + 1 }}</td>
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">
-                                    <RouterLink v-if="person.invoice" :to="routeUrl('customerInvoices.show', person.invoice.id)" class="text-red-600 hover:underline">{{ person.invoice.gen_id }}</RouterLink>
+                                    <RouterLink v-if="person.invoice" :to="person.kind === 'credit_note' ? routeUrl('customerCreditNotes.show', person.invoice.id) : routeUrl('customerInvoices.show', person.invoice.id)" class="text-red-600 hover:underline">{{ person.invoice.gen_id }}</RouterLink>
+                                    <span v-if="person.kind === 'credit_note'" class="ml-1 rounded bg-amber-100 px-1 text-xs text-amber-800">Credit note</span>
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ person.invoice?.on_date }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ person.invoice?.department ?? '—' }}</td>
@@ -256,19 +282,42 @@ async function confirmDelete() {
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">
                                     {{ person.order?.start_date }}<template v-if="person.order?.return_date"> – {{ person.order.return_date }}</template>
                                 </td>
-                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(person.sold_value) }}</td>
+                                <td class="border border-gray-300 px-2 py-2 text-right tabular-nums" :class="{ 'text-red-600': person.sold_value < 0 }">{{ money(person.sold_value) }}</td>
+                                <td v-if="canRemove()" class="border border-gray-300 px-2 py-2 text-center">
+                                    <button
+                                        type="button"
+                                        class="inline-flex h-7 w-7 items-center justify-center rounded border border-gray-300 bg-white text-gray-500 hover:border-red-300 hover:bg-red-50 hover:text-red-600"
+                                        :title="`Remove ${person.name_surname} from this AQP invoice`"
+                                        :aria-label="`Remove ${person.name_surname}`"
+                                        @click="toRemove = person"
+                                    >
+                                        <svg class="h-3.5 w-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                                    </button>
+                                </td>
                             </tr>
                         </tbody>
                         <tfoot v-if="aqpInvoice.persons.length">
                             <tr class="bg-gray-50 font-semibold">
                                 <td colspan="9" class="border border-gray-300 px-2 py-2 text-right">Total</td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(aqpInvoice.totals.sold_value) }}</td>
+                                <td v-if="canRemove()" class="border border-gray-300"></td>
                             </tr>
                         </tfoot>
                     </table>
                 </div>
             </FullWidthBox>
         </div>
+
+        <ConfirmDialog
+            :show="Boolean(toRemove)"
+            title="Remove traveller?"
+            :message="toRemove ? `${toRemove.name_surname} will be taken off this AQP invoice and can go on another one. The amount is recalculated.` : ''"
+            confirm-label="Yes, remove"
+            confirm-variant="danger"
+            :processing="removing"
+            @confirm="confirmRemove"
+            @cancel="toRemove = null"
+        />
 
         <ConfirmDialog
             :show="confirmingDelete"
