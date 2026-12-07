@@ -44,6 +44,13 @@ const statusOptions = [
 const filters = reactive({ from: '', to: '', status: 'open', entities: [] });
 
 const transactions = ref(null);
+
+// Bills and credit notes: a short part of the line descriptions (usually the
+// travelers' names), full text on hover.
+const DESCRIPTION_LENGTH = 60;
+function shortDescription(text) {
+    return text.length > DESCRIPTION_LENGTH ? `${text.slice(0, DESCRIPTION_LENGTH).trimEnd()}...` : text;
+}
 const totalAmount = ref(0);
 const loadingTransactions = ref(false);
 const entityOptions = ref([]);
@@ -297,6 +304,7 @@ const details = (record) => [
                                     <td class="border border-gray-300 px-2 py-2 font-medium">
                                         <RouterLink v-if="supplierTransactionPath(transaction)" :to="supplierTransactionPath(transaction)" class="text-red-600 hover:underline">{{ transaction.id }} | {{ transaction.reference }}</RouterLink>
                                         <span v-else>{{ transaction.id }} | {{ transaction.reference }}</span>
+                                        <span v-if="transaction.description" class="ml-2 font-normal text-gray-500" :title="transaction.description">{{ shortDescription(transaction.description) }}</span>
                                     </td>
                                     <td class="border border-gray-300 px-2 py-2">{{ transaction.type }}{{ transaction.payment_method ? `: ${transaction.payment_method}` : '' }}</td>
                                     <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(transaction.open_amount) }}</td>
