@@ -350,6 +350,7 @@ export const workspaces = [
                     { label: 'Departments Excel', to: '/customers/aqp-invoices/departments-excel', can: 'aqpInvoices.create' },
                     { label: 'Invoice Prints', to: '/customers/aqp-prints', canAny: ['aqpPrints.list', 'aqpPrints.create'] },
                     { label: 'Protokolimi', to: '/customers/aqp-protocols', canAny: ['aqpProtocols.list', 'aqpProtocols.upload'] },
+                    { label: 'Upload Payments', to: '/customers/aqp-payments', can: 'aqpInvoices.uploadPayments' },
                 ],
             },
             {

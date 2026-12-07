@@ -74,6 +74,7 @@ const rowActions = (aqpInvoice) => [
     <AppLayout title="AQP Invoices" fluid>
         <FullWidthBox title="AQP Invoices" :collapsible="false">
             <template #actions>
+                <Button v-if="auth.can('aqpInvoices.uploadPayments')" size="sm" class="mr-2" :href="routeUrl('aqpPayments.list')" @click.prevent="router.push(routeUrl('aqpPayments.list'))">Upload payments</Button>
                 <Button v-if="auth.can('aqpInvoices.create')" variant="primary" size="sm" :href="routeUrl('aqpInvoices.create')" @click.prevent="router.push(routeUrl('aqpInvoices.create'))">New AQP invoice</Button>
                 <FiltersButton v-model="showFilters" :count="activeCount" class="ml-2" />
             </template>
