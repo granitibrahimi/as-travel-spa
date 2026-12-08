@@ -15,7 +15,7 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 import { useFormOptionsStore } from '../../../stores/formOptions.js';
 
 // GET /finance/reports/accounts-payable?date=d.m.Y&group_by=none|supplier|supplier_year
-//     [&travel_from=d.m.Y&travel_to=d.m.Y&parent_destination=id]
+//     [&travel_from=d.m.Y&travel_to=d.m.Y&parent_destination=id&invoice_status=open|paid]
 // Travel date and destination come from the customer invoice a bill was made
 // from; when set, only bills linked to a matching invoice are listed. The flat
 // list also shows each bill's invoice, travel date, destination and the
@@ -42,6 +42,12 @@ const parentDestinationOptions = computed(() =>
 const travelFrom = ref('');
 const travelTo = ref('');
 const parentDestination = ref(null);
+const invoiceStatus = ref('');
+const invoiceStatusOptions = [
+    { value: '', label: 'All' },
+    { value: 'open', label: 'Only open invoices' },
+    { value: 'paid', label: 'Only paid invoices' },
+];
 
 const asOf = ref(todayApiDate());
 const groupBy = ref('none');
@@ -60,6 +66,7 @@ function filters() {
         travel_from: travelFrom.value || undefined,
         travel_to: travelTo.value || undefined,
         parent_destination: parentDestination.value || undefined,
+        invoice_status: invoiceStatus.value || undefined,
     };
 }
 
@@ -116,6 +123,14 @@ onMounted(preview);
                         :options="parentDestinationOptions"
                         label="Destination"
                         placeholder="All"
+                        class="min-w-[200px]"
+                    />
+
+                    <Select
+                        v-model="invoiceStatus"
+                        :options="invoiceStatusOptions"
+                        label="Invoice Balance"
+                        :placeholder="null"
                         class="min-w-[200px]"
                     />
 
