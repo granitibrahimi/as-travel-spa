@@ -37,9 +37,9 @@ const form = reactive({
 const paymentMethodsRepo = usePaymentMethodsRepository();
 // A reimbursement is money paid back out to the customer — outgoing methods only.
 const paymentMethods = computed(() => paymentMethodsRepo.outgoing());
-// The endpoint reports the customer's net outstanding balance (debt-positive,
-// credit-negative). Money can only be reimbursed while the balance is negative;
-// what's available to reimburse is then its magnitude.
+// The endpoint reports the customer's open credit, credit-negative: open
+// (unapplied) payments and credit notes, less reimbursements not yet linked.
+// Open invoices don't reduce it. What's available to reimburse is its magnitude.
 const availableAmount = ref(null);
 const availableToReimburse = computed(() => {
     const balance = Number(availableAmount.value) || 0;
@@ -47,8 +47,8 @@ const availableToReimburse = computed(() => {
 });
 const customer = ref(null);
 
-// Users with this permission may reimburse past the available credit, even
-// when the customer is in debt; the API enforces the same rule.
+// Users with this permission may reimburse past the open payments and credit
+// notes; the API enforces the same rule.
 const canExceedBalance = computed(() => auth.can('customerRefunds.createBeyondBalance'));
 
 // The amount may not exceed what's available to reimburse — flagged on the
@@ -69,7 +69,7 @@ onMounted(async () => {
     const { data } = await api.get(`/customers/customers/${customerId}`);
     customer.value = castResource(data);
 
-    // The amount available to reimburse (customer's unlinked credit) comes from
+    // The amount available to reimburse (open payments + credit notes) comes from
     // its own endpoint; keep the loader up until it lands so the amount's max is
     // set before the form shows.
     const optionsResponse = await api.get('/customers/refunds/available-amount', {
@@ -82,7 +82,7 @@ onMounted(async () => {
     if (availableToReimburse.value <= 0 && ! canExceedBalance.value) {
         notifications.push({
             type: 'warning',
-            message: 'This customer has nothing to reimburse.',
+            message: 'This customer has no open payment or credit note to reimburse.',
         });
         router.replace(routeUrl('customers.show', customerId));
         return;
@@ -132,7 +132,7 @@ const cancelTo = routeUrl('customers.show', customerId);
                         Available for reimbursement: <span class="font-medium tabular-nums">{{ money(availableToReimburse) }}</span>
                     </p>
                     <p v-if="canExceedBalance && availableToReimburse <= 0" class="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
-                        This customer has no credit to reimburse. You can still create the reimbursement because of your permissions.
+                        This customer has no open payment or credit note to reimburse. You can still create the reimbursement because of your permissions.
                     </p>
 
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
