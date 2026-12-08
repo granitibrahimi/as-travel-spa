@@ -15,7 +15,7 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 import { useFormOptionsStore } from '../../../stores/formOptions.js';
 
 // GET /finance/reports/accounts-payable?date=d.m.Y&group_by=none|supplier|supplier_year
-//     [&travel_from=d.m.Y&travel_to=d.m.Y&parent_destination=id&invoice_status=open|paid]
+//     [&travel_from=d.m.Y&travel_to=d.m.Y&parent_destination=id&invoice_status=open|paid&status=open|closed|all]
 // Travel date and destination come from the customer invoice a bill was made
 // from; when set, only bills linked to a matching invoice are listed. The flat
 // list also shows each bill's invoice, travel date, destination and the
@@ -42,6 +42,12 @@ const parentDestinationOptions = computed(() =>
 const travelFrom = ref('');
 const travelTo = ref('');
 const parentDestination = ref(null);
+const status = ref('open');
+const statusOptions = [
+    { value: 'open', label: 'Open' },
+    { value: 'closed', label: 'Paid / Closed' },
+    { value: 'all', label: 'All' },
+];
 const invoiceStatus = ref('');
 const invoiceStatusOptions = [
     { value: '', label: 'All' },
@@ -67,6 +73,7 @@ function filters() {
         travel_to: travelTo.value || undefined,
         parent_destination: parentDestination.value || undefined,
         invoice_status: invoiceStatus.value || undefined,
+        status: status.value,
     };
 }
 
@@ -113,6 +120,8 @@ onMounted(preview);
                 <div class="flex flex-wrap items-start gap-4">
                     <DateInput v-model="asOf" label="As of Date" :error="errors.date" />
 
+                    <Select v-model="status" :options="statusOptions" label="Status" :placeholder="null" class="min-w-[160px]" />
+
                     <Select v-model="groupBy" :options="groupByOptions" label="View" :placeholder="null" class="min-w-[200px]" />
 
                     <DateInput v-model="travelFrom" label="Travel Date From" :error="errors.travel_from" />
@@ -155,7 +164,7 @@ onMounted(preview);
                         :columns="data.columns"
                         :rows="data.rows"
                         :footer="data.footer"
-                        empty-text="No open transactions as of this date."
+                        empty-text="No transactions as of this date."
                     />
                 </template>
             </FullWidthBox>
