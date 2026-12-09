@@ -87,6 +87,24 @@ function cell(value, column) {
     return column?.type === 'money' && typeof value === 'number' ? money(value) : value;
 }
 
+// Clicking a figure opens, in a new tab, the accounts that make it up.
+function breakdownLink(row, index) {
+    if (! row.key || typeof row.cells[index] !== 'number' || ! data.value) {
+        return null;
+    }
+
+    return {
+        name: 'financeReports.incomeStatementBreakdown',
+        query: {
+            line: row.key,
+            date_from: data.value.meta.date_from,
+            date_to: data.value.meta.date_to,
+            compare_from: data.value.meta.compare_from,
+            compare_to: data.value.meta.compare_to,
+        },
+    };
+}
+
 function sourceLabel(source) {
     return source === 'stored' ? 'closed year — stored trial balance' : 'live from the ledger';
 }
@@ -116,6 +134,7 @@ onMounted(preview);
                 <p class="mt-3 text-xs text-gray-500">
                     Same lines and figures as the Income Statement (IS) of the Financial Statements, for any period.
                     Leave the compare dates empty to compare with the same dates one year earlier.
+                    Click an amount to see the accounts behind it.
                 </p>
             </FullWidthBox>
 
@@ -176,7 +195,16 @@ onMounted(preview);
                                                 column.type === 'money' ? 'text-right tabular-nums' : '',
                                                 typeof row.cells[index] === 'number' && row.cells[index] < 0 ? 'text-red-700' : '',
                                             ]"
-                                        >{{ cell(row.cells[index], column) }}</td>
+                                        >
+                                            <RouterLink
+                                                v-if="breakdownLink(row, index)"
+                                                :to="breakdownLink(row, index)"
+                                                target="_blank"
+                                                class="hover:text-red-700 hover:underline"
+                                                title="See the accounts behind this amount"
+                                            >{{ cell(row.cells[index], column) }}</RouterLink>
+                                            <template v-else>{{ cell(row.cells[index], column) }}</template>
+                                        </td>
                                     </template>
                                 </tr>
                             </tbody>
