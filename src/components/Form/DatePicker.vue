@@ -20,6 +20,9 @@ const props = defineProps({
     error: { type: String, default: '' },
     placeholder: { type: String, default: 'dd.mm.yyyy' },
     disabled: { type: Boolean, default: false },
+    // Earliest day that can be chosen (d.m.Y or Y-m-d); earlier days are
+    // greyed out in the calendar and a typed earlier date is not taken.
+    min: { type: [String, null], default: null },
 });
 
 const emit = defineEmits(['update:modelValue']);
@@ -45,7 +48,25 @@ function startOfMonth(date) {
     return new Date(date.getFullYear(), date.getMonth(), 1);
 }
 
+const minDate = computed(() => {
+    if (! props.min) {
+        return null;
+    }
+
+    const value = /^\d{4}-\d{2}-\d{2}$/.test(props.min) ? props.min.split('-').reverse().join('.') : props.min;
+
+    return parseApiDate(normalizeApiDate(value));
+});
+
+function beforeMin(date) {
+    return minDate.value !== null && date < minDate.value;
+}
+
 function commit(value) {
+    if (value && beforeMin(parseApiDate(value))) {
+        return;
+    }
+
     if (value !== (props.modelValue ?? '')) {
         emit('update:modelValue', value);
     }
@@ -98,7 +119,7 @@ function settle() {
 
     if (text.value === '') {
         commit('');
-    } else if (date) {
+    } else if (date && ! beforeMin(parseApiDate(date))) {
         commit(date);
         text.value = date;
     } else {
@@ -162,6 +183,10 @@ const today = computed(() => formatApiDate(new Date()));
 
 function dayClass(date) {
     const value = formatApiDate(date);
+
+    if (beforeMin(date)) {
+        return 'cursor-not-allowed text-gray-300';
+    }
 
     if (value === selected.value) {
         return 'bg-red-600 font-semibold text-white hover:bg-red-700';
@@ -250,6 +275,7 @@ onBeforeUnmount(() => document.removeEventListener('mousedown', onDocumentPointe
                                 class="h-8 w-full rounded tabular-nums"
                                 :class="dayClass(date)"
                                 :aria-label="formatApiDate(date)"
+                                :disabled="beforeMin(date)"
                                 @click="pick(date)"
                             >
                                 {{ date.getDate() }}

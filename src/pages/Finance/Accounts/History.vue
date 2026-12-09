@@ -15,6 +15,7 @@ import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
 import Select from '../../../components/Form/Select.vue';
 import InputText from '../../../components/Form/InputText.vue';
+import DateInput from '../../../components/Form/DateInput.vue';
 import NiceCheckbox from '../../../components/Form/NiceCheckbox.vue';
 import ApiPagination from '../../../components/ApiPagination.vue';
 import Loader from '../../../components/Loader.vue';
@@ -137,8 +138,8 @@ const closingBalance = computed(() => apiResponse.value?.extra?.closing_balance 
                     <InputText v-model="filters.q" label="Search" placeholder="Notes, reference # or amount…" />
                     <Select v-model="filters.type" :options="typeSelectOptions" label="Type" placeholder="All types" />
                     <Select v-model="filters.created_by" :options="creatorOptions" label="Created by" placeholder="All users" />
-                    <InputText v-model="filters.date_from" type="date" label="From" />
-                    <InputText v-model="filters.date_to" type="date" label="To" />
+                    <DateInput v-model="filters.date_from" label="From" />
+                    <DateInput v-model="filters.date_to" label="To" />
                     <div class="md:col-span-5">
                         <NiceCheckbox v-model="filters.only_this_account" label="Only this account (hide postings on sub-accounts)" />
                     </div>

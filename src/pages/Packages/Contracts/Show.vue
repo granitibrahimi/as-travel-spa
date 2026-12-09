@@ -17,6 +17,7 @@ import AsyncSelect from '../../../components/Form/AsyncSelect.vue';
 import InputText from '../../../components/Form/InputText.vue';
 import InputNumber from '../../../components/Form/InputNumber.vue';
 import DatePicker from '../../../components/Form/DatePicker.vue';
+import { toApiDate, toInputDate } from '../../../helpers/date';
 import Select from '../../../components/Form/Select.vue';
 import NiceCheckbox from '../../../components/Form/NiceCheckbox.vue';
 import Textarea from '../../../components/Form/Textarea.vue';
@@ -488,11 +489,11 @@ function openStopSale() {
                             <tbody>
                                 <tr>
                                     <td class="border border-gray-300 px-2 py-1">From</td>
-                                    <td v-for="p in rateEdit.periods" :key="p.code" class="border border-gray-300 p-1"><input v-model="p.from" type="date" class="w-32 rounded border-gray-300 px-1 py-0.5 text-xs"></td>
+                                    <td v-for="p in rateEdit.periods" :key="p.code" class="border border-gray-300 p-1"><div class="w-36"><DatePicker :model-value="toApiDate(p.from)" @update:model-value="p.from = toInputDate($event)" /></div></td>
                                 </tr>
                                 <tr>
                                     <td class="border border-gray-300 px-2 py-1">To</td>
-                                    <td v-for="p in rateEdit.periods" :key="p.code" class="border border-gray-300 p-1"><input v-model="p.to" type="date" class="w-32 rounded border-gray-300 px-1 py-0.5 text-xs"></td>
+                                    <td v-for="p in rateEdit.periods" :key="p.code" class="border border-gray-300 p-1"><div class="w-36"><DatePicker :model-value="toApiDate(p.to)" @update:model-value="p.to = toInputDate($event)" /></div></td>
                                 </tr>
                                 <template v-for="block in blocks" :key="block">
                                     <tr>
