@@ -17,6 +17,17 @@ export const isSupport = (task) => (task?.kind?.id ?? SALES) === SUPPORT;
 export const isFinished = (task) => Boolean(task?.status?.finished);
 
 /**
+ * We wrote last on WhatsApp and the customer has not answered yet:
+ * { from: who we wait for, since: 'dd.mm.yyyy HH:mm' of our last message },
+ * or null (customer replied, request completed, or no WhatsApp chat).
+ */
+export function waitingForReply(task) {
+    const since = task?.contact?.whatsapp?.waiting_since;
+    if (! since || task.reply_pending || isFinished(task)) return null;
+    return { from: task.contact?.person?.name || task.customer_name, since };
+}
+
+/**
  * When the next action is due: always 24 hours after the last action
  * (next_action_due_at, "d.m.Y H:i"). "Overdue · 29.11 14:05", "Due today
  * 18:30", "Due 01.12 09:10".

@@ -24,7 +24,7 @@ import { useRequestViewing } from '../../composables/useRequestViewing.js';
 import RequestDialogs from './RequestDialogs.vue';
 import { useRequestActions } from '../../composables/useRequestActions.js';
 import { requestStatusClass } from './statusClass.js';
-import { BOOKING_PENDING, IN_CONVERSATION, LOST, NEW, OFFER_SENT, WON, dueClass, dueText, isSupport, money } from './requestFlow.js';
+import { BOOKING_PENDING, IN_CONVERSATION, LOST, NEW, OFFER_SENT, WON, dueClass, dueText, isSupport, money, waitingForReply } from './requestFlow.js';
 import PrepareOfferDialog from './PrepareOfferDialog.vue';
 import CopyButton from '../../components/CopyButton.vue';
 import DestinationsSection from './DestinationsSection.vue';
@@ -295,6 +295,9 @@ async function saveEdit() {
                         <div v-if="task.spam" class="mb-4 flex items-center gap-2 rounded border border-orange-200 bg-orange-50 px-3 py-2 text-sm text-orange-800">
                             <SpamIcon class="h-4 w-4 shrink-0" />
                             This request is flagged as spam. It keeps its stage and is left out of the reports.
+                        </div>
+                        <div v-if="waitingForReply(task)" class="mb-4 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+                            Waiting for reply from: <span class="font-medium">{{ waitingForReply(task).from }}</span> · we wrote on WhatsApp {{ waitingForReply(task).since }}
                         </div>
                         <div v-if="task.reply_pending && ! finished" class="mb-4 rounded border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-900">
                             <p class="font-medium">The customer replied<template v-if="task.reply_at"> ({{ task.reply_at }})</template>. What do they want?</p>

@@ -10,7 +10,7 @@ import TypeBadge from './TypeBadge.vue';
 import SpamBadge from './SpamBadge.vue';
 import WhatsAppUnreadBadge from '../../components/Whatsapp/WhatsAppUnreadBadge.vue';
 import { requestStatusClass } from './statusClass.js';
-import { dueClass, dueText, isSupport } from './requestFlow.js';
+import { dueClass, dueText, isSupport, waitingForReply } from './requestFlow.js';
 
 /**
  * A request card for the board, My follow-ups and the CRM Home: customer,
@@ -64,10 +64,11 @@ function open(event, task) {
             </div>
         </div>
 
-        <div v-if="showStatus || isSupport(task) || task.reply_pending || task.support_label" class="mt-1 flex flex-wrap gap-1">
+        <div v-if="showStatus || isSupport(task) || task.reply_pending || waitingForReply(task) || task.support_label" class="mt-1 flex flex-wrap gap-1">
             <span v-if="showStatus" class="rounded px-1.5 py-0.5 text-[11px] font-medium" :class="requestStatusClass(task.status)">{{ task.status.name }}</span>
             <span v-if="isSupport(task) && ! showStatus" class="rounded bg-cyan-50 px-1.5 py-0.5 text-[11px] font-medium text-cyan-800">Support<template v-if="task.related_task_id"> · #{{ task.related_task_id }}</template></span>
             <span v-if="task.reply_pending" class="rounded bg-blue-600 px-1.5 py-0.5 text-[11px] font-semibold text-white" :title="task.reply_at">Customer replied</span>
+            <span v-if="waitingForReply(task)" class="rounded bg-amber-50 px-1.5 py-0.5 text-[11px] font-medium text-amber-800" :title="`Waiting for reply from: ${waitingForReply(task).from}, we wrote ${waitingForReply(task).since}`">Waiting for reply · {{ waitingForReply(task).since }}</span>
             <span v-if="task.support_label" class="rounded bg-gray-100 px-1.5 py-0.5 text-[11px] text-gray-700">{{ task.support_label.name }}</span>
         </div>
 

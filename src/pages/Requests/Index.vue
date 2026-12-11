@@ -20,7 +20,7 @@ import DropdownMenu from '../../components/DropdownMenu.vue';
 import ApiPagination from '../../components/ApiPagination.vue';
 import Loader from '../../components/Loader.vue';
 import { requestStatusClass } from './statusClass.js';
-import { dueClass, dueText } from './requestFlow.js';
+import { dueClass, dueText, waitingForReply } from './requestFlow.js';
 import WhatsAppUnreadBadge from '../../components/Whatsapp/WhatsAppUnreadBadge.vue';
 
 const auth = useAuthStore();
@@ -123,6 +123,7 @@ function onDeleted() {
                                 </template>
                                 <span v-else class="text-gray-300">—</span>
                                 <span v-if="task.reply_pending" class="mt-0.5 block text-[11px] font-semibold text-blue-700">Customer replied</span>
+                                <span v-if="waitingForReply(task)" class="mt-0.5 block text-[11px] text-amber-800">Waiting for reply from: {{ waitingForReply(task).from }} · {{ waitingForReply(task).since }}</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">{{ task.assigned_to?.name ?? '—' }}</td>
                             <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ task.created_at }}</td>
