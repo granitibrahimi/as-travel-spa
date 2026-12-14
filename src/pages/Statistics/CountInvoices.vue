@@ -8,6 +8,9 @@ import AppLayout from '../../layouts/AppLayout.vue';
 import { color } from '../../helpers/chartColors.js';
 import { money } from '../../helpers/money.js';
 import { useReport } from '../../composables/useReport.js';
+import { useAuthStore } from '../../stores/auth.js';
+
+const auth = useAuthStore();
 
 const { loading, error, data, load } = useReport('/statistics/count-invoices');
 
@@ -28,7 +31,7 @@ const totalChart = computed(() => ({
             <h1 class="text-2xl font-bold">Count Invoices</h1>
 
             <FullWidthBox title="Filters" :collapsible="false">
-                <ReportFilters :months-back="3" :loading="loading" @apply="load" />
+                <ReportFilters :months-back="3" :show-agent="auth.can('users.list')" :loading="loading" @apply="load" />
             </FullWidthBox>
 
             <p v-if="error" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>

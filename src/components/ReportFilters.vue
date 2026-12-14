@@ -1,7 +1,7 @@
 <script setup>
 /**
  * Shared filter bar for the statistics reports: an ISO date range plus an
- * optional parent-destination scope. Emits `apply` with the filter params
+ * optional parent-destination scope and, with `showAgent`, an agent (invoice user). Emits `apply` with the filter params
  * (undefined for blanks) — once on mount with the defaults, then on each click.
  */
 import { onMounted, ref } from 'vue';
@@ -9,11 +9,12 @@ import Button from './Button.vue';
 import DateInput from './Form/DateInput.vue';
 import AsyncSelect from './Form/AsyncSelect.vue';
 import { todayApiDate } from '../helpers/date';
-import { getParentDestinationsAutosuggestEndpoint } from '../helpers/api.js';
+import { getParentDestinationsAutosuggestEndpoint, getUsersAutosuggestEndpoint } from '../helpers/api.js';
 
 
 const props = defineProps({
     showDestination: { type: Boolean, default: true },
+    showAgent: { type: Boolean, default: false },
     monthsBack: { type: Number, default: 12 },
     loading: { type: Boolean, default: false },
 });
@@ -31,12 +32,14 @@ function apiMonthsAgo(months) {
 const from = ref(apiMonthsAgo(props.monthsBack));
 const to = ref(todayApiDate());
 const parentDestinationId = ref(null);
+const userId = ref(null);
 
 function apply() {
     emit('apply', {
         from: from.value || undefined,
         to: to.value || undefined,
         parent_destination_id: parentDestinationId.value || undefined,
+        ...(props.showAgent ? { user_id: userId.value || undefined } : {}),
     });
 }
 
@@ -53,6 +56,14 @@ onMounted(apply);
             :url="getParentDestinationsAutosuggestEndpoint()"
             label="Parent Destination"
             placeholder="All destinations"
+            class="min-w-[200px]"
+        />
+        <AsyncSelect
+            v-if="showAgent"
+            v-model="userId"
+            :url="getUsersAutosuggestEndpoint()"
+            label="Agent"
+            placeholder="All agents"
             class="min-w-[200px]"
         />
         <Button type="button" variant="primary" :loading="loading" @click="apply">Apply</Button>
