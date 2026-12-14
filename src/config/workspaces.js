@@ -320,7 +320,6 @@ export const workspaces = [
                     { label: 'Financial Statements', to: '/finance/reports/financial-statements', can: 'financeReports.financialStatements' },
                     { label: 'AQP CutOff Report', to: '/finance/reports/aqp-cutoff', can: 'financeReports.aqpCutOff' },
                     { label: 'Fiscal Years', to: '/finance/fiscal-years', can: 'fiscalYears.list' },
-                    { label: 'Employee Bonus Calculation', to: '/finance/reports/employee-bonus-calculation', can: 'bonuses.list' },
                 ],
             },
             { separator: true },
