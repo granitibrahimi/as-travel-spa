@@ -75,6 +75,7 @@ onMounted(preview);
     <AppLayout title="Purchases Book" fluid>
         <div class="space-y-4">
             <h1 class="text-2xl font-bold">Purchases Book <span class="text-gray-400">(Libri i Blerjeve)</span></h1>
+            <p class="text-sm text-gray-500">Suppliers marked "Exclude from purchases book" are left out of this report and the Excel.</p>
 
             <FullWidthBox title="Filters" :collapsible="false">
                 <div class="flex flex-wrap items-end gap-3">

@@ -31,6 +31,7 @@ const rows = computed(() => [
     ['Unique ID', props.supplier.unique_id],
     ['VAT number', props.supplier.vat_nr],
     ['Inland', props.supplier.is_inland === undefined ? null : (props.supplier.is_inland ? 'Yes' : 'No')],
+    ['Excluded from purchases book', props.supplier.exclude_from_purchases_book === undefined ? null : (props.supplier.exclude_from_purchases_book ? 'Yes' : 'No')],
     ['Name', props.supplier.full_name ?? props.supplier.name],
     ['Email', props.supplier.email],
     ['Phone', props.supplier.phone],

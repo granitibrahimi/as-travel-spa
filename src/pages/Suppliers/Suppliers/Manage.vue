@@ -38,6 +38,7 @@ const isEdit = Boolean(supplierId);
 const form = reactive({
     name: '',
     is_inland: true, // matches the column's own DB default
+    exclude_from_purchases_book: false,
     unique_id: '',
     company_name: '',
     vat_nr: '',
@@ -83,6 +84,7 @@ onMounted(async () => {
     Object.assign(form, {
         name: supplier.name ?? '',
         is_inland: supplier.is_inland ?? true,
+        exclude_from_purchases_book: supplier.exclude_from_purchases_book ?? false,
         unique_id: supplier.unique_id ?? '',
         company_name: supplier.company_name ?? '',
         vat_nr: supplier.vat_nr ?? '',
@@ -110,6 +112,7 @@ async function submit() {
     const payload = {
         name: form.name,
         is_inland: form.is_inland,
+        exclude_from_purchases_book: form.exclude_from_purchases_book,
         // Outland suppliers may have no Unique ID; send null, not ''.
         unique_id: form.unique_id.trim() === '' ? null : form.unique_id.trim(),
         company_name: form.company_name,
@@ -164,6 +167,7 @@ const cancelTo = isEdit ? routeUrl('suppliers.show', supplierId) : routeUrl('sup
 
                 <div class="mt-4 grid grid-cols-2 gap-3 sm:max-w-md">
                     <NiceCheckbox v-model="form.is_inland" label="Inland" :error="errors.is_inland" />
+                    <NiceCheckbox v-model="form.exclude_from_purchases_book" label="Exclude from purchases book" :error="errors.exclude_from_purchases_book" />
                 </div>
 
                 <div class="mt-4">
