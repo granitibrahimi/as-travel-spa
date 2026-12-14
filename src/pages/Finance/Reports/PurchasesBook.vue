@@ -4,6 +4,7 @@ import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
 import DateInput from '../../../components/Form/DateInput.vue';
+import Select from '../../../components/Form/Select.vue';
 import Loader from '../../../components/Loader.vue';
 import { money } from '../../../helpers/money.js';
 import { startOfMonthApiDate, todayApiDate } from '../../../helpers/date.js';
@@ -11,8 +12,10 @@ import { useReport } from '../../../composables/useReport.js';
 import { downloadFile } from '../../../helpers/download.js';
 import { useNotificationsStore } from '../../../stores/notifications.js';
 
-// GET /finance/reports/purchases-book?from=d.m.Y&to=d.m.Y — no `group` param
-// (unlike the sales book; suppliers have no private/company split). Both
+// GET /finance/reports/purchases-book?from=d.m.Y&to=d.m.Y&group=0|1 — group 0
+// "Single Line" (one row per bill / credit note), 1 "Monthly Sum" (one row per
+// supplier per month). BSP rows are always the weekly operational calendar
+// payments; outland suppliers come back with unique_nr 8 and no VAT nr. Both
 // this and the excel endpoint validate from/to — useReport surfaces that as
 // field-level `errors` (from.errors, to.errors) shown under the inputs.
 // Response shape: { data: { items: [
@@ -24,6 +27,11 @@ const notifications = useNotificationsStore();
 
 const from = ref(startOfMonthApiDate());
 const to = ref(todayApiDate());
+const group = ref(0);
+const groupOptions = [
+    { value: 0, label: 'Single Line' },
+    { value: 1, label: 'Monthly Sum' },
+];
 
 const downloading = ref(false);
 
@@ -34,6 +42,7 @@ function filters() {
     return {
         from: from.value || undefined,
         to: to.value || undefined,
+        group: group.value,
     };
 }
 
@@ -80,6 +89,7 @@ onMounted(preview);
                 <div class="flex flex-wrap items-end gap-3">
                     <DateInput v-model="from" label="From" :error="errors.from" />
                     <DateInput v-model="to" label="To" :error="errors.to" />
+                    <Select v-model="group" :options="groupOptions" label="Group" :placeholder="null" class="min-w-[180px]" />
                     <Button type="button" variant="primary" :loading="loading" @click="preview">Preview</Button>
                     <Button type="button" :loading="downloading" @click="downloadExcel">
                         {{ downloading ? 'Preparing…' : 'Download Excel' }}
