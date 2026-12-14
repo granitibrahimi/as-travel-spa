@@ -7,6 +7,7 @@ import FromBossBadge from './FromBossBadge.vue';
 import { onMounted, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import api from '../../helpers/api';
+import { downloadFile } from '../../helpers/download';
 import { routeUrl } from '../../helpers/route.js';
 import { castPaginated, castResource } from '../../types/responses.js';
 import { useListFilters } from '../../composables/useListFilters.js';
@@ -41,6 +42,21 @@ onMounted(async () => {
 
 const deleting = ref(null);
 
+// Excel of every request matching the applied filters (all pages), simpleTasks.export.
+const exporting = ref(false);
+
+async function exportExcel() {
+    if (exporting.value) {
+        return;
+    }
+    exporting.value = true;
+    try {
+        await downloadFile('/simple-tasks/export', { fallbackName: 'requests.xlsx', config: { params: applied.value } });
+    } finally {
+        exporting.value = false;
+    }
+}
+
 const rowActions = (task) => [
     { label: 'View', href: routeUrl('simpleTasks.show', task.id) },
     ...(auth.can('simpleTasks.delete') ? [{ label: 'Delete…', danger: true, action: () => { deleting.value = task; } }] : []),
@@ -56,6 +72,13 @@ function onDeleted() {
     <AppLayout title="Requests" fluid>
         <FullWidthBox title="Requests" :collapsible="false">
             <template #actions>
+                <button
+                    v-if="auth.can('simpleTasks.export')"
+                    type="button"
+                    class="mr-2 rounded border border-gray-300 bg-white px-3 py-1 text-sm hover:bg-gray-50 disabled:opacity-50"
+                    :disabled="exporting"
+                    @click="exportExcel"
+                >{{ exporting ? 'Exporting…' : 'Export Excel' }}</button>
                 <RouterLink v-if="auth.can('simpleTasks.dashboard')" :to="routeUrl('simpleTasks.dashboard')" class="rounded border border-gray-300 bg-white px-3 py-1 text-sm hover:bg-gray-50">Board view</RouterLink>
             </template>
 
