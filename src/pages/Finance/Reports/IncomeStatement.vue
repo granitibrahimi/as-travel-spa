@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
@@ -21,10 +22,12 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 const { loading, error, errors, data, load } = useReport('/finance/reports/income-statement');
 const notifications = useNotificationsStore();
 
-const dateFrom = ref(`01.01.${new Date().getFullYear()}`);
-const dateTo = ref(todayApiDate());
-const compareFrom = ref('');
-const compareTo = ref('');
+// Dates can come in the URL (e.g. from a breakdown page's "Open the Income Statement").
+const route = useRoute();
+const dateFrom = ref(route.query.date_from || `01.01.${new Date().getFullYear()}`);
+const dateTo = ref(route.query.date_to || todayApiDate());
+const compareFrom = ref(route.query.compare_from || '');
+const compareTo = ref(route.query.compare_to || '');
 const downloading = ref(false);
 const showChecks = ref(false);
 
@@ -87,6 +90,24 @@ function cell(value, column) {
     return column?.type === 'money' && typeof value === 'number' ? money(value) : value;
 }
 
+// Clicking a figure opens, in a new tab, the accounts that make it up.
+function breakdownLink(row, index) {
+    if (! row.key || typeof row.cells[index] !== 'number' || ! data.value) {
+        return null;
+    }
+
+    return {
+        name: 'financeReports.incomeStatementBreakdown',
+        query: {
+            line: row.key,
+            date_from: data.value.meta.date_from,
+            date_to: data.value.meta.date_to,
+            compare_from: data.value.meta.compare_from,
+            compare_to: data.value.meta.compare_to,
+        },
+    };
+}
+
 function sourceLabel(source) {
     return source === 'stored' ? 'closed year — stored trial balance' : 'live from the ledger';
 }
@@ -116,6 +137,7 @@ onMounted(preview);
                 <p class="mt-3 text-xs text-gray-500">
                     Same lines and figures as the Income Statement (IS) of the Financial Statements, for any period.
                     Leave the compare dates empty to compare with the same dates one year earlier.
+                    Click an amount to see the accounts behind it.
                 </p>
             </FullWidthBox>
 
@@ -176,7 +198,16 @@ onMounted(preview);
                                                 column.type === 'money' ? 'text-right tabular-nums' : '',
                                                 typeof row.cells[index] === 'number' && row.cells[index] < 0 ? 'text-red-700' : '',
                                             ]"
-                                        >{{ cell(row.cells[index], column) }}</td>
+                                        >
+                                            <RouterLink
+                                                v-if="breakdownLink(row, index)"
+                                                :to="breakdownLink(row, index)"
+                                                target="_blank"
+                                                class="hover:text-red-700 hover:underline"
+                                                title="See the accounts behind this amount"
+                                            >{{ cell(row.cells[index], column) }}</RouterLink>
+                                            <template v-else>{{ cell(row.cells[index], column) }}</template>
+                                        </td>
                                     </template>
                                 </tr>
                             </tbody>

@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
@@ -27,8 +28,10 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 const { loading, error, errors, data, load } = useReport('/finance/reports/balance-sheet');
 const notifications = useNotificationsStore();
 
-const asOf = ref(todayApiDate());
-const compareDate = ref('');
+// Dates can come in the URL (e.g. from a breakdown page's "Open the Balance Sheet").
+const route = useRoute();
+const asOf = ref(route.query.date || todayApiDate());
+const compareDate = ref(route.query.compare_date || '');
 const includeZeros = ref(false);
 const downloading = ref(false);
 
@@ -57,6 +60,18 @@ function flatten(nodes, depth = 0, out = []) {
     }
 
     return out;
+}
+
+// Clicking a figure opens, in a new tab, the accounts that make it up.
+function breakdownLink(target) {
+    return {
+        name: 'financeReports.balanceSheetBreakdown',
+        query: { target, date: data.value.as_of, compare_date: data.value.compare_to || undefined },
+    };
+}
+
+function lineTarget(line) {
+    return line.account_id ? `account:${line.account_id}` : line.key;
 }
 
 async function downloadExcel() {
@@ -110,6 +125,7 @@ onMounted(preview);
                         </Button>
                     </div>
                 </div>
+                <p class="mt-3 text-xs text-gray-500">Click an amount to see the accounts behind it.</p>
             </FullWidthBox>
 
             <p v-if="error" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>
@@ -158,28 +174,28 @@ onMounted(preview);
                                                     {{ line.name }}
                                                 </span>
                                             </td>
-                                            <td class="border border-gray-300 px-2 py-1.5 text-right tabular-nums">{{ money(line.amount) }}</td>
-                                            <td v-if="comparing" class="border border-gray-300 px-2 py-1.5 text-right tabular-nums text-gray-500">{{ money(line.compare_amount) }}</td>
+                                            <td class="border border-gray-300 px-2 py-1.5 text-right tabular-nums"><RouterLink :to="breakdownLink(lineTarget(line))" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(line.amount) }}</RouterLink></td>
+                                            <td v-if="comparing" class="border border-gray-300 px-2 py-1.5 text-right tabular-nums text-gray-500"><RouterLink :to="breakdownLink(lineTarget(line))" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(line.compare_amount) }}</RouterLink></td>
                                         </tr>
 
                                         <tr class="font-medium">
                                             <td class="border border-gray-300 px-2 py-1.5 text-right text-gray-600">Total {{ group.label }}</td>
-                                            <td class="border border-gray-300 px-2 py-1.5 text-right tabular-nums">{{ money(group.total) }}</td>
-                                            <td v-if="comparing" class="border border-gray-300 px-2 py-1.5 text-right tabular-nums text-gray-500">{{ money(group.compare_total) }}</td>
+                                            <td class="border border-gray-300 px-2 py-1.5 text-right tabular-nums"><RouterLink :to="breakdownLink(`group:${section.key}.${group.key}`)" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(group.total) }}</RouterLink></td>
+                                            <td v-if="comparing" class="border border-gray-300 px-2 py-1.5 text-right tabular-nums text-gray-500"><RouterLink :to="breakdownLink(`group:${section.key}.${group.key}`)" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(group.compare_total) }}</RouterLink></td>
                                         </tr>
                                     </template>
 
                                     <tr class="bg-gray-100 font-semibold text-gray-800">
                                         <td class="border border-gray-300 px-2 py-2 text-right">Total {{ section.label }}</td>
-                                        <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(section.total) }}</td>
-                                        <td v-if="comparing" class="border border-gray-300 px-2 py-2 text-right tabular-nums text-gray-600">{{ money(section.compare_total) }}</td>
+                                        <td class="border border-gray-300 px-2 py-2 text-right tabular-nums"><RouterLink :to="breakdownLink(`section:${section.key}`)" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(section.total) }}</RouterLink></td>
+                                        <td v-if="comparing" class="border border-gray-300 px-2 py-2 text-right tabular-nums text-gray-600"><RouterLink :to="breakdownLink(`section:${section.key}`)" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(section.compare_total) }}</RouterLink></td>
                                     </tr>
                                 </template>
 
                                 <tr class="border-t-2 border-gray-400 bg-gray-100 font-bold text-gray-900">
                                     <td class="border border-gray-300 px-2 py-2 text-right">Liabilities &amp; Equity</td>
-                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(data.totals.liabilities_and_equity) }}</td>
-                                    <td v-if="comparing" class="border border-gray-300 px-2 py-2 text-right tabular-nums text-gray-700">{{ money(data.totals.compare_liabilities_and_equity) }}</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums"><RouterLink :to="breakdownLink('liabilities_and_equity')" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(data.totals.liabilities_and_equity) }}</RouterLink></td>
+                                    <td v-if="comparing" class="border border-gray-300 px-2 py-2 text-right tabular-nums text-gray-700"><RouterLink :to="breakdownLink('liabilities_and_equity')" target="_blank" class="hover:text-red-700 hover:underline" title="See the accounts behind this amount">{{ money(data.totals.compare_liabilities_and_equity) }}</RouterLink></td>
                                 </tr>
                             </tbody>
                         </table>

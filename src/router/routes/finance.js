@@ -36,6 +36,7 @@ const FiscalYearsTrialBalance = () => import('../../pages/Finance/FiscalYears/Tr
 const ReportsTrialBalance = () => import('../../pages/Finance/Reports/TrialBalance.vue');
 const ReportsFinancialStatements = () => import('../../pages/Finance/Reports/FinancialStatements.vue');
 const ReportsIncomeStatement = () => import('../../pages/Finance/Reports/IncomeStatement.vue');
+const ReportsIncomeStatementBreakdown = () => import('../../pages/Finance/Reports/IncomeStatementBreakdown.vue');
 const ReportsEmployeeBonusCalculation = () => import('../../pages/Finance/Reports/EmployeeBonusCalculation.vue');
 const AccountsTypes = () => import('../../pages/Finance/Accounts/Types.vue');
 const AccountsMapping = () => import('../../pages/Finance/Accounts/Mapping.vue');
@@ -48,6 +49,7 @@ const ReportsSalesBook = () => import('../../pages/Finance/Reports/SalesBook.vue
 const ReportsAqpCutOff = () => import('../../pages/Finance/Reports/AqpCutOff.vue');
 const ReportsPurchasesBook = () => import('../../pages/Finance/Reports/PurchasesBook.vue');
 const ReportsBalanceSheet = () => import('../../pages/Finance/Reports/BalanceSheet.vue');
+const ReportsBalanceSheetBreakdown = () => import('../../pages/Finance/Reports/BalanceSheetBreakdown.vue');
 const ReportsChartOfAccounts = () => import('../../pages/Finance/Reports/ChartOfAccounts.vue');
 
 export default [
@@ -101,10 +103,12 @@ export default [
     { path: '/finance/reports/sales-book', name: 'financeReports.salesBook', component: ReportsSalesBook },
     { path: '/finance/reports/purchases-book', name: 'financeReports.purchasesBook', component: ReportsPurchasesBook },
     { path: '/finance/reports/balance-sheet', name: 'financeReports.balanceSheet', component: ReportsBalanceSheet },
+    { path: '/finance/reports/balance-sheet/breakdown', name: 'financeReports.balanceSheetBreakdown', component: ReportsBalanceSheetBreakdown },
     { path: '/finance/reports/chart-of-accounts', name: 'financeReports.chartOfAccounts', component: ReportsChartOfAccounts },
     { path: '/finance/reports/trial-balance', name: 'financeReports.trialBalance', component: ReportsTrialBalance },
     { path: '/finance/reports/financial-statements', name: 'financeReports.financialStatements', component: ReportsFinancialStatements },
     { path: '/finance/reports/income-statement', name: 'financeReports.incomeStatement', component: ReportsIncomeStatement },
+    { path: '/finance/reports/income-statement/breakdown', name: 'financeReports.incomeStatementBreakdown', component: ReportsIncomeStatementBreakdown },
     { path: '/finance/reports/aqp-cutoff', name: 'financeReports.aqpCutOff', component: ReportsAqpCutOff },
     { path: '/finance/reports/employee-bonus-calculation', name: 'financeReports.employeeBonusCalculation', component: ReportsEmployeeBonusCalculation },
     { path: '/finance/fiscal-years', name: 'fiscalYears.list', component: FiscalYearsIndex },
