@@ -130,6 +130,7 @@ const details = (record) => [
     ['ID', record.id],
     ['Unique ID', record.unique_id],
     ['VAT number', record.vat_nr],
+    ['Inland', record.is_inland === false ? 'No' : 'Yes'],
     ['Name', record.full_name],
     ['Email', record.email],
     ['Phone', record.phone],

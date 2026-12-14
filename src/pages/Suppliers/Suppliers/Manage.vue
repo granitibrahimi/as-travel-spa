@@ -11,6 +11,7 @@ import InputText from '../../../components/Form/InputText.vue';
 import Textarea from '../../../components/Form/Textarea.vue';
 import Select from '../../../components/Form/Select.vue';
 import InputNumber from '../../../components/Form/InputNumber.vue';
+import NiceCheckbox from '../../../components/Form/NiceCheckbox.vue';
 import { useAuthStore } from '../../../stores/auth';
 import { useFormOptionsStore } from '../../../stores/formOptions';
 
@@ -36,6 +37,7 @@ const isEdit = Boolean(supplierId);
 
 const form = reactive({
     name: '',
+    is_inland: true, // matches the column's own DB default
     unique_id: '',
     company_name: '',
     vat_nr: '',
@@ -80,6 +82,7 @@ onMounted(async () => {
 
     Object.assign(form, {
         name: supplier.name ?? '',
+        is_inland: supplier.is_inland ?? true,
         unique_id: supplier.unique_id ?? '',
         company_name: supplier.company_name ?? '',
         vat_nr: supplier.vat_nr ?? '',
@@ -106,7 +109,9 @@ async function submit() {
 
     const payload = {
         name: form.name,
-        unique_id: form.unique_id,
+        is_inland: form.is_inland,
+        // Outland suppliers may have no Unique ID; send null, not ''.
+        unique_id: form.unique_id.trim() === '' ? null : form.unique_id.trim(),
         company_name: form.company_name,
         vat_nr: form.vat_nr,
         address: form.address,
@@ -150,11 +155,15 @@ const cancelTo = isEdit ? routeUrl('suppliers.show', supplierId) : routeUrl('sup
             <FullWidthBox title="Supplier details" :collapsible="false">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
                     <InputText v-model="form.name" label="Name *" :error="errors.name" />
-                    <InputText v-model="form.unique_id" label="Unique ID *" :error="errors.unique_id" />
+                    <InputText v-model="form.unique_id" :label="form.is_inland ? 'Unique ID *' : 'Unique ID (optional for outland)'" :error="errors.unique_id" />
                     <InputText v-model="form.company_name" label="Company name" :error="errors.company_name" />
                     <InputText v-model="form.vat_nr" label="VAT number" :error="errors.vat_nr" />
                     <InputText v-model="form.email" type="email" label="Email" :error="errors.email" />
                     <InputText v-model="form.phone" label="Phone" :error="errors.phone" />
+                </div>
+
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:max-w-md">
+                    <NiceCheckbox v-model="form.is_inland" label="Inland" :error="errors.is_inland" />
                 </div>
 
                 <div class="mt-4">

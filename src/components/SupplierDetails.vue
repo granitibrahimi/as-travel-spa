@@ -30,6 +30,7 @@ const rows = computed(() => [
     ['ID', props.supplier.id],
     ['Unique ID', props.supplier.unique_id],
     ['VAT number', props.supplier.vat_nr],
+    ['Inland', props.supplier.is_inland === undefined ? null : (props.supplier.is_inland ? 'Yes' : 'No')],
     ['Name', props.supplier.full_name ?? props.supplier.name],
     ['Email', props.supplier.email],
     ['Phone', props.supplier.phone],
