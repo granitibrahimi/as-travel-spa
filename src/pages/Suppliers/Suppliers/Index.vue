@@ -64,7 +64,10 @@ function onSupplierDeleted() {
                         </tr>
                         <tr v-for="supplier in (loading ? [] : apiResponse?.data ?? [])" :key="supplier.id" class="hover:bg-gray-50">
                             <td class="border border-gray-300 px-2 py-2 text-center font-medium">{{ supplier.id }}</td>
-                            <td class="border border-gray-300 px-2 py-2 font-mono text-xs">{{ supplier.unique_id }}</td>
+                            <td class="border border-gray-300 px-2 py-2 font-mono text-xs">
+                                {{ supplier.unique_id }}
+                                <span v-if="supplier.is_inland === false" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 font-sans text-[10px] uppercase text-gray-500">Outland</span>
+                            </td>
                             <td class="border border-gray-300 px-2 py-2 font-medium">
                                 <RouterLink :to="routeUrl('suppliers.show', supplier.id)" class="hover:text-red-700 hover:underline">{{ supplier.name }}</RouterLink>
                             </td>
