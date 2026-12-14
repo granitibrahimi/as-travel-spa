@@ -24,8 +24,10 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 // server-side total, so it's summed client-side below.
 const { loading, error, errors, data, load } = useReport('/finance/reports/purchases-book');
 // "Purchase Report" tab: GET /finance/reports/purchases-book/accounts?from&to ->
-// { data: { rows: [{ account_id, number, name, amount }], total, book_total, difference } }
-// — the book's amounts per account; total should equal the book total.
+// { data: { rows: [{ account_id, number, name, amount }], total, book_total,
+//   bsp_documents, bsp_payments, difference } } — amounts per account. BSP
+// bills/credit notes are on their accounts; the BSP weekly payments (what the
+// book lists for BSP) are info only, not in the total.
 const report = useReport('/finance/reports/purchases-book/accounts');
 const tab = ref('book');
 const reportData = computed(() => report.data.value);
@@ -131,7 +133,7 @@ onMounted(preview);
 
                     <div v-else class="overflow-x-auto">
                         <p v-if="Number(reportData.difference) !== 0" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
-                            The total per account ({{ money(reportData.total) }}) differs from the Purchases Book total ({{ money(reportData.book_total) }}) by {{ money(reportData.difference) }}: some bills or credit notes have an amount that doesn't match the sum of their lines.
+                            Outside BSP, this report and the Purchases Book differ by {{ money(reportData.difference) }}: some bills or credit notes have an amount that doesn't match the sum of their lines.
                         </p>
                         <table class="w-full border-collapse border border-gray-300 text-sm">
                             <thead>
@@ -155,7 +157,15 @@ onMounted(preview);
                                     <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.total) }}</td>
                                 </tr>
                                 <tr v-if="reportRows.length > 0" class="text-gray-500">
-                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right">Purchases Book total</td>
+                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right italic">Info: BSP bills minus credit notes (included in the accounts above)</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.bsp_documents) }}</td>
+                                </tr>
+                                <tr v-if="reportRows.length > 0" class="text-gray-500">
+                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right italic">Info: BSP weekly payments (as in the Purchases Book, not in the total)</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.bsp_payments) }}</td>
+                                </tr>
+                                <tr v-if="reportRows.length > 0" class="text-gray-500">
+                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right italic">Info: Purchases Book total</td>
                                     <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.book_total) }}</td>
                                 </tr>
                             </tbody>
