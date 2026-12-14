@@ -49,6 +49,7 @@ const ReportsSalesBook = () => import('../../pages/Finance/Reports/SalesBook.vue
 const ReportsAqpCutOff = () => import('../../pages/Finance/Reports/AqpCutOff.vue');
 const ReportsPurchasesBook = () => import('../../pages/Finance/Reports/PurchasesBook.vue');
 const ReportsBalanceSheet = () => import('../../pages/Finance/Reports/BalanceSheet.vue');
+const ReportsBalanceSheetBreakdown = () => import('../../pages/Finance/Reports/BalanceSheetBreakdown.vue');
 const ReportsChartOfAccounts = () => import('../../pages/Finance/Reports/ChartOfAccounts.vue');
 
 export default [
@@ -102,6 +103,7 @@ export default [
     { path: '/finance/reports/sales-book', name: 'financeReports.salesBook', component: ReportsSalesBook },
     { path: '/finance/reports/purchases-book', name: 'financeReports.purchasesBook', component: ReportsPurchasesBook },
     { path: '/finance/reports/balance-sheet', name: 'financeReports.balanceSheet', component: ReportsBalanceSheet },
+    { path: '/finance/reports/balance-sheet/breakdown', name: 'financeReports.balanceSheetBreakdown', component: ReportsBalanceSheetBreakdown },
     { path: '/finance/reports/chart-of-accounts', name: 'financeReports.chartOfAccounts', component: ReportsChartOfAccounts },
     { path: '/finance/reports/trial-balance', name: 'financeReports.trialBalance', component: ReportsTrialBalance },
     { path: '/finance/reports/financial-statements', name: 'financeReports.financialStatements', component: ReportsFinancialStatements },

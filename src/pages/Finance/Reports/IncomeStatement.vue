@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { useRoute } from 'vue-router';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
@@ -21,10 +22,12 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 const { loading, error, errors, data, load } = useReport('/finance/reports/income-statement');
 const notifications = useNotificationsStore();
 
-const dateFrom = ref(`01.01.${new Date().getFullYear()}`);
-const dateTo = ref(todayApiDate());
-const compareFrom = ref('');
-const compareTo = ref('');
+// Dates can come in the URL (e.g. from a breakdown page's "Open the Income Statement").
+const route = useRoute();
+const dateFrom = ref(route.query.date_from || `01.01.${new Date().getFullYear()}`);
+const dateTo = ref(route.query.date_to || todayApiDate());
+const compareFrom = ref(route.query.compare_from || '');
+const compareTo = ref(route.query.compare_to || '');
 const downloading = ref(false);
 const showChecks = ref(false);
 

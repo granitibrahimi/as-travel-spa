@@ -46,6 +46,16 @@ function historyLink(account, compare) {
     };
 }
 
+const reportLink = computed(() => ({
+    name: 'financeReports.incomeStatement',
+    query: {
+        date_from: data.value.meta.date_from,
+        date_to: data.value.meta.date_to,
+        compare_from: data.value.meta.compare_from,
+        compare_to: data.value.meta.compare_to,
+    },
+}));
+
 onMounted(() => load({ ...route.query }));
 </script>
 
@@ -58,6 +68,9 @@ onMounted(() => load({ ...route.query }));
                     Income Statement, {{ data.meta.date_from }} – {{ data.meta.date_to }}, compared with {{ data.meta.compare_from }} – {{ data.meta.compare_to }}.
                     Click an amount to open that account's postings for the period.
                 </p>
+                <RouterLink v-if="data" :to="reportLink" target="_blank" class="mt-1 inline-block text-sm font-medium text-red-700 hover:underline">
+                    Open the Income Statement for these dates
+                </RouterLink>
             </div>
 
             <p v-if="error" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>
