@@ -52,6 +52,13 @@ const statusOptions = computed(() => toOptions(formOptions.transactionStatusOpti
 const filters = reactive({from: '', to: '', status: 'open', entities: []});
 
 const transactions = ref(null);
+
+// Invoices and credit notes: a short part of their description (travelers,
+// destination, ticket, dates), full text on hover — same as supplier bills.
+const DESCRIPTION_LENGTH = 60;
+function shortDescription(text) {
+    return text.length > DESCRIPTION_LENGTH ? `${text.slice(0, DESCRIPTION_LENGTH).trimEnd()}...` : text;
+}
 const totalAmount = ref(0);
 const loadingTransactions = ref(false);
 
@@ -380,6 +387,7 @@ watch(filters, () => {
                                         {{ transaction.reference }}
                                     </RouterLink>
                                     <span v-else>{{ transaction.id }} | {{ transaction.reference }}</span>
+                                    <span v-if="transaction.description" class="ml-2 font-normal text-gray-500" :title="transaction.description">{{ shortDescription(transaction.description) }}</span>
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2">{{ transaction.type.name }}{{ transaction.payment_method ? `: ${transaction.payment_method}` : '' }}</td>
                                 <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">
