@@ -131,7 +131,6 @@ const details = (record) => [
     ['Unique ID', record.unique_id],
     ['VAT number', record.vat_nr],
     ['Inland', record.is_inland === false ? 'No' : 'Yes'],
-    ['Excluded from purchases book', record.exclude_from_purchases_book ? 'Yes' : 'No'],
     ['Name', record.full_name],
     ['Email', record.email],
     ['Phone', record.phone],

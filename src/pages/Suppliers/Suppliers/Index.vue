@@ -67,7 +67,6 @@ function onSupplierDeleted() {
                             <td class="border border-gray-300 px-2 py-2 font-mono text-xs">
                                 {{ supplier.unique_id }}
                                 <span v-if="supplier.is_inland === false" class="ml-1 rounded bg-gray-100 px-1.5 py-0.5 font-sans text-[10px] uppercase text-gray-500">Outland</span>
-                                <span v-if="supplier.exclude_from_purchases_book" class="ml-1 rounded bg-amber-100 px-1.5 py-0.5 font-sans text-[10px] uppercase text-amber-700" title="Excluded from purchases book">No book</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2 font-medium">
                                 <RouterLink :to="routeUrl('suppliers.show', supplier.id)" class="hover:text-red-700 hover:underline">{{ supplier.name }}</RouterLink>
