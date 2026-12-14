@@ -33,6 +33,25 @@ const report = useReport('/finance/reports/purchases-book/accounts');
 const tab = ref('book');
 const reportData = computed(() => report.data.value);
 const reportRows = computed(() => reportData.value?.rows ?? []);
+const reconciliationLines = computed(() => {
+    const r = reportData.value?.reconciliation;
+
+    if (! r) {
+        return [];
+    }
+
+    return [
+        { label: 'Purchases Book total (Single Line)', value: r.book_single },
+        { label: 'Purchases Book total (Monthly Sum)', value: r.book_grouped },
+        { label: 'Single Line minus Monthly Sum', value: r.book_single_vs_grouped, diff: true, strong: true },
+        { label: 'Purchase Report total (accounts)', value: r.report_total },
+        { label: 'Report minus Purchases Book', value: r.report_vs_book, diff: true, strong: true },
+        { label: 'BSP by lines (bills minus credit notes)', value: r.bsp_lines },
+        { label: 'BSP by payment (weekly rows in the book)', value: r.bsp_payments },
+        { label: 'BSP lines minus payments', value: r.bsp_lines_vs_payments, diff: true, strong: true },
+        { label: 'Difference not from BSP', value: r.not_from_bsp, diff: true, strong: true },
+    ];
+});
 const notifications = useNotificationsStore();
 
 const from = ref(startOfMonthApiDate());
@@ -194,6 +213,50 @@ onMounted(preview);
                                 </tr>
                             </tbody>
                         </table>
+                    </div>
+                </FullWidthBox>
+
+                <FullWidthBox v-if="reportData?.reconciliation && ! report.loading.value" title="Differences" :collapsible="false">
+                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                        <table class="w-full border-collapse border border-gray-300 text-sm">
+                            <tbody>
+                                <tr v-for="line in reconciliationLines" :key="line.label" :class="line.strong ? 'bg-gray-50 font-semibold' : ''">
+                                    <td class="border border-gray-300 px-2 py-2">{{ line.label }}</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums" style="width: 160px;"
+                                        :class="line.diff && Number(line.value) !== 0 ? 'text-red-700' : ''">{{ money(line.value) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="overflow-x-auto">
+                            <table class="w-full border-collapse border border-gray-300 text-sm">
+                                <thead>
+                                    <tr class="text-left text-xs uppercase text-gray-500">
+                                        <th class="border border-gray-300 px-2 py-2">BSP week</th>
+                                        <th class="border border-gray-300 px-2 py-2">Billing</th>
+                                        <th class="border border-gray-300 px-2 py-2 text-right">By lines</th>
+                                        <th class="border border-gray-300 px-2 py-2 text-right">By payment</th>
+                                        <th class="border border-gray-300 px-2 py-2 text-right">Difference</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr v-for="week in reportData.bsp_weeks" :key="week.period_code" class="hover:bg-gray-50">
+                                        <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ week.period_code }}</td>
+                                        <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ week.billing_from }} – {{ week.billing_to }}</td>
+                                        <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(week.lines) }}</td>
+                                        <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">
+                                            <span v-if="week.payment !== null" :title="week.payment_gen_id">{{ money(week.payment) }}</span>
+                                            <span v-else class="text-gray-400">no payment</span>
+                                        </td>
+                                        <td class="border border-gray-300 px-2 py-2 text-right tabular-nums" :class="Number(week.difference) !== 0 ? 'text-red-700' : ''">{{ money(week.difference) }}</td>
+                                    </tr>
+                                    <tr v-if="! reportData.bsp_weeks?.length">
+                                        <td colspan="5" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No BSP weeks in this range.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                            <p class="mt-2 text-xs text-gray-500">A week's "by lines" counts its whole billing period, which can start before the selected From date.</p>
+                        </div>
                     </div>
                 </FullWidthBox>
             </template>
