@@ -39,14 +39,15 @@ const { filters, response: apiResponse, loading, apply, clear, goToPage } = useL
                             <th class="border border-gray-300 px-2 py-2">Availability</th>
                             <th class="border border-gray-300 px-2 py-2">Remittance day</th>
                             <th class="border border-gray-300 px-2 py-2 text-center">Status</th>
+                            <th class="border border-gray-300 px-2 py-2 text-right">Payment amount</th>
                         </tr>
                     </thead>
                     <tbody>
                         <tr v-if="loading || ! apiResponse">
-                            <td colspan="6" class="border border-gray-300 px-2 py-2"><Loader /></td>
+                            <td colspan="7" class="border border-gray-300 px-2 py-2"><Loader /></td>
                         </tr>
                         <tr v-else-if="apiResponse.data.length === 0">
-                            <td colspan="6" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No operational calendar periods found.</td>
+                            <td colspan="7" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No operational calendar periods found.</td>
                         </tr>
                         <tr v-for="period in (loading ? [] : apiResponse?.data ?? [])" :key="period.id" class="hover:bg-gray-50">
                             <td class="border border-gray-300 px-2 py-2 font-mono text-xs">{{ period.period_code }}</td>
@@ -61,6 +62,9 @@ const { filters, response: apiResponse, loading, apply, clear, goToPage } = useL
                                     class="rounded bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700 hover:underline"
                                 >Paid — {{ period.supplier_payment_gen_id }}</RouterLink>
                                 <span v-else class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Unpaid</span>
+                            </td>
+                            <td class="whitespace-nowrap border border-gray-300 px-2 py-2 text-right tabular-nums">
+                                <template v-if="period.paid && period.supplier_payment_amount !== null">{{ $money(period.supplier_payment_amount) }}</template>
                             </td>
                         </tr>
                     </tbody>
