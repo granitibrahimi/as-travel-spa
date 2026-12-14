@@ -4,6 +4,7 @@ import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
 import DateInput from '../../../components/Form/DateInput.vue';
+import Select from '../../../components/Form/Select.vue';
 import Loader from '../../../components/Loader.vue';
 import { money } from '../../../helpers/money.js';
 import { startOfMonthApiDate, todayApiDate } from '../../../helpers/date.js';
@@ -11,19 +12,33 @@ import { useReport } from '../../../composables/useReport.js';
 import { downloadFile } from '../../../helpers/download.js';
 import { useNotificationsStore } from '../../../stores/notifications.js';
 
-// GET /finance/reports/purchases-book?from=d.m.Y&to=d.m.Y — no `group` param
-// (unlike the sales book; suppliers have no private/company split). Both
+// GET /finance/reports/purchases-book?from=d.m.Y&to=d.m.Y&group=0|1 — group 0
+// "Single Line" (one row per bill / credit note), 1 "Monthly Sum" (one row per
+// supplier per month). BSP rows are always the weekly operational calendar
+// payments; outland suppliers come back with unique_nr 8 and no VAT nr. Both
 // this and the excel endpoint validate from/to — useReport surfaces that as
 // field-level `errors` (from.errors, to.errors) shown under the inputs.
 // Response shape: { data: { items: [
-//   { nr, date, gen_id, customer, unique_nr, vat_nr, price } ] } } — supplier
+//   { nr, date, reference, customer, unique_nr, vat_nr, price } ] } } — supplier
 // bills (positive price) and supplier credit notes (negative), merged; no
 // server-side total, so it's summed client-side below.
 const { loading, error, errors, data, load } = useReport('/finance/reports/purchases-book');
+// "Purchase Report" tab: GET /finance/reports/purchases-book/accounts?from&to ->
+// { data: { rows: [{ account_id, number, name, amount }], total, book_total, difference } }
+// — the book's amounts per account; total should equal the book total.
+const report = useReport('/finance/reports/purchases-book/accounts');
+const tab = ref('book');
+const reportData = computed(() => report.data.value);
+const reportRows = computed(() => reportData.value?.rows ?? []);
 const notifications = useNotificationsStore();
 
 const from = ref(startOfMonthApiDate());
 const to = ref(todayApiDate());
+const group = ref(0);
+const groupOptions = [
+    { value: 0, label: 'Single Line' },
+    { value: 1, label: 'Monthly Sum' },
+];
 
 const downloading = ref(false);
 
@@ -34,11 +49,21 @@ function filters() {
     return {
         from: from.value || undefined,
         to: to.value || undefined,
+        group: group.value,
     };
 }
 
 function preview() {
-    load(filters());
+    if (tab.value === 'accounts') {
+        report.load({ from: from.value || undefined, to: to.value || undefined });
+    } else {
+        load(filters());
+    }
+}
+
+function switchTab(value) {
+    tab.value = value;
+    preview();
 }
 
 async function downloadExcel() {
@@ -50,8 +75,9 @@ async function downloadExcel() {
     errors.value = {};
 
     try {
-        await downloadFile('/finance/reports/purchases-book/excel', {
-            fallbackName: 'purchases-book.xlsx',
+        const isAccounts = tab.value === 'accounts';
+        await downloadFile(isAccounts ? '/finance/reports/purchases-book/accounts/excel' : '/finance/reports/purchases-book/excel', {
+            fallbackName: isAccounts ? 'purchase-report.xlsx' : 'purchases-book.xlsx',
             config: { params: filters() },
         });
     } catch (e) {
@@ -76,18 +102,69 @@ onMounted(preview);
         <div class="space-y-4">
             <h1 class="text-2xl font-bold">Purchases Book <span class="text-gray-400">(Libri i Blerjeve)</span></h1>
 
+            <div class="flex gap-2 border-b border-gray-200">
+                <button type="button" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
+                        :class="tab === 'book' ? 'border-red-600 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        @click="switchTab('book')">Purchases Book</button>
+                <button type="button" class="-mb-px border-b-2 px-4 py-2 text-sm font-medium"
+                        :class="tab === 'accounts' ? 'border-red-600 text-red-700' : 'border-transparent text-gray-500 hover:text-gray-700'"
+                        @click="switchTab('accounts')">Purchase Report</button>
+            </div>
+
             <FullWidthBox title="Filters" :collapsible="false">
                 <div class="flex flex-wrap items-end gap-3">
                     <DateInput v-model="from" label="From" :error="errors.from" />
                     <DateInput v-model="to" label="To" :error="errors.to" />
-                    <Button type="button" variant="primary" :loading="loading" @click="preview">Preview</Button>
+                    <Select v-if="tab === 'book'" v-model="group" :options="groupOptions" label="Group" :placeholder="null" class="min-w-[180px]" />
+                    <Button type="button" variant="primary" :loading="tab === 'accounts' ? report.loading.value : loading" @click="preview">Preview</Button>
                     <Button type="button" :loading="downloading" @click="downloadExcel">
                         {{ downloading ? 'Preparing…' : 'Download Excel' }}
                     </Button>
                 </div>
             </FullWidthBox>
 
-            <p v-if="error" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>
+            <template v-if="tab === 'accounts'">
+                <p v-if="report.error.value" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ report.error.value }}</p>
+
+                <FullWidthBox v-else-if="reportData" title="Purchase Report (per account)" :collapsible="false">
+                    <Loader v-if="report.loading.value" />
+
+                    <div v-else class="overflow-x-auto">
+                        <p v-if="Number(reportData.difference) !== 0" class="mb-3 rounded border border-amber-200 bg-amber-50 p-3 text-sm text-amber-800">
+                            The total per account ({{ money(reportData.total) }}) differs from the Purchases Book total ({{ money(reportData.book_total) }}) by {{ money(reportData.difference) }}: some bills or credit notes have an amount that doesn't match the sum of their lines.
+                        </p>
+                        <table class="w-full border-collapse border border-gray-300 text-sm">
+                            <thead>
+                                <tr class="text-left text-xs uppercase text-gray-500">
+                                    <th class="border border-gray-300 px-2 py-2" style="width: 140px;">Account Nr</th>
+                                    <th class="border border-gray-300 px-2 py-2">Account</th>
+                                    <th class="border border-gray-300 px-2 py-2 text-right" style="width: 160px;">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(row, i) in reportRows" :key="i" class="hover:bg-gray-50">
+                                    <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ row.number || '—' }}</td>
+                                    <td class="border border-gray-300 px-2 py-2">{{ row.name }}</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(row.amount) }}</td>
+                                </tr>
+                                <tr v-if="reportRows.length === 0">
+                                    <td colspan="3" class="border border-gray-300 px-2 py-4 text-center text-gray-400">No data for this range.</td>
+                                </tr>
+                                <tr v-if="reportRows.length > 0" class="bg-gray-50 font-semibold">
+                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right">TOTAL</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.total) }}</td>
+                                </tr>
+                                <tr v-if="reportRows.length > 0" class="text-gray-500">
+                                    <td colspan="2" class="border border-gray-300 px-2 py-2 text-right">Purchases Book total</td>
+                                    <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(reportData.book_total) }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </FullWidthBox>
+            </template>
+
+            <p v-else-if="error" class="rounded border border-red-200 bg-red-50 p-4 text-sm text-red-700">{{ error }}</p>
 
             <FullWidthBox v-else-if="data" title="Results" :collapsible="false">
                 <Loader v-if="loading" />
@@ -107,7 +184,7 @@ onMounted(preview);
                         <tbody>
                             <tr v-for="(row, i) in items" :key="i" class="hover:bg-gray-50">
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ row.date }}</td>
-                                <td class="border border-gray-300 px-2 py-2 font-medium whitespace-nowrap">{{ row.gen_id }}</td>
+                                <td class="border border-gray-300 px-2 py-2 font-medium whitespace-nowrap">{{ row.reference }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.customer }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.unique_nr || '—' }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.vat_nr || '—' }}</td>
