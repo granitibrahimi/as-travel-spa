@@ -1,9 +1,8 @@
 <script setup>
 import { rowKey } from '../../../helpers/rowKey.js';
 // Create or edit a supplier credit note. Credit notes are 1-1 with supplier
-// bills (mirrors Suppliers/Bills/Manage.vue), minus the fields the credit-note
-// endpoint doesn't take: no `gen_id` (auto-generated server-side) and no
-// `due_date`.
+// bills (mirrors Suppliers/Bills/Manage.vue), minus `due_date`. `gen_id`
+// (Identifier) is the supplier's own credit note number, unique per supplier.
 //
 //   create  -> route param `supplierId`, POST /suppliers/suppliers/{id}/credit-notes
 //   edit    -> route param `id`,         PUT  /suppliers/credit-notes/{id}
@@ -39,6 +38,7 @@ const supplierId = ref(route.params.supplierId ?? null);
 const newEntry = () => ({account_id: null, amount: null, description: '', tax_type_id: null});
 
 const form = reactive({
+    gen_id: '',
     reference: '',
     on_date: todayApiDate(),    // d.m.Y — defaults to today (create)
     notes: '',
@@ -86,6 +86,7 @@ onMounted(async () => {
         supplierName.value = creditNote.supplier?.name ?? '';
         genId.value = creditNote.gen_id ?? '';
 
+        form.gen_id = creditNote.gen_id ?? '';
         form.reference = creditNote.reference ?? '';
         form.on_date = creditNote.on_date;
         form.notes = creditNote.notes ?? '';
@@ -146,6 +147,7 @@ const cancelTo = computed(() => (isEdit
         <form v-else class="space-y-6" @submit.prevent="submit">
             <FullWidthBox title="Credit note details" :collapsible="false">
                 <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+                    <InputText v-model="form.gen_id" label="Identifier *" :error="errors.gen_id"/>
                     <InputText v-model="form.reference" label="Reference (used for internal reference)"
                                :error="errors.reference"/>
                     <DateInput v-model="form.on_date" label="Date *" :error="errors.on_date"/>
