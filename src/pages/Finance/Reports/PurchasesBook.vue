@@ -16,7 +16,7 @@ import { useNotificationsStore } from '../../../stores/notifications.js';
 // this and the excel endpoint validate from/to — useReport surfaces that as
 // field-level `errors` (from.errors, to.errors) shown under the inputs.
 // Response shape: { data: { items: [
-//   { nr, date, gen_id, customer, unique_nr, vat_nr, price } ] } } — supplier
+//   { nr, date, reference, customer, unique_nr, vat_nr, price } ] } } — supplier
 // bills (positive price) and supplier credit notes (negative), merged; no
 // server-side total, so it's summed client-side below.
 const { loading, error, errors, data, load } = useReport('/finance/reports/purchases-book');
@@ -107,7 +107,7 @@ onMounted(preview);
                         <tbody>
                             <tr v-for="(row, i) in items" :key="i" class="hover:bg-gray-50">
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ row.date }}</td>
-                                <td class="border border-gray-300 px-2 py-2 font-medium whitespace-nowrap">{{ row.gen_id }}</td>
+                                <td class="border border-gray-300 px-2 py-2 font-medium whitespace-nowrap">{{ row.reference }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.customer }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.unique_nr || '—' }}</td>
                                 <td class="border border-gray-300 px-2 py-2">{{ row.vat_nr || '—' }}</td>
