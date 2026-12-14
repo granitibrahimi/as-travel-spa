@@ -5,6 +5,7 @@ import { castPaginated } from '../../../types/responses.js';
 import { useListFilters } from '../../../composables/useListFilters.js';
 import { useAuthStore } from '../../../stores/auth.js';
 import { routeUrl } from '../../../helpers/route.js';
+import { money } from '../../../helpers/money.js';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
@@ -64,7 +65,7 @@ const { filters, response: apiResponse, loading, apply, clear, goToPage } = useL
                                 <span v-else class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Unpaid</span>
                             </td>
                             <td class="whitespace-nowrap border border-gray-300 px-2 py-2 text-right tabular-nums">
-                                <template v-if="period.paid && period.supplier_payment_amount !== null">{{ $money(period.supplier_payment_amount) }}</template>
+                                <template v-if="period.paid && period.supplier_payment_amount !== null">{{ money(period.supplier_payment_amount) }}</template>
                             </td>
                         </tr>
                     </tbody>
