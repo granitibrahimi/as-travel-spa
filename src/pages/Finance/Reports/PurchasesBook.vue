@@ -217,8 +217,8 @@ onMounted(preview);
                 </FullWidthBox>
 
                 <FullWidthBox v-if="reportData?.reconciliation && ! report.loading.value" title="Differences" :collapsible="false">
-                    <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-                        <table class="w-full border-collapse border border-gray-300 text-sm">
+                    <div class="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
+                        <table class="h-fit w-full self-start border-collapse border border-gray-300 text-sm">
                             <tbody>
                                 <tr v-for="line in reconciliationLines" :key="line.label" :class="line.strong ? 'bg-gray-50 font-semibold' : ''">
                                     <td class="border border-gray-300 px-2 py-2">{{ line.label }}</td>
