@@ -1,5 +1,6 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue';
+import { RouterLink } from 'vue-router';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
 import Button from '../../../components/Button.vue';
@@ -55,8 +56,25 @@ function filters() {
     };
 }
 
+// Dates the shown Purchase Report was loaded with, for the account links.
+const reportRange = ref({ from: null, to: null });
+
+// The account's own postings for the report's dates (opens in a new tab).
+function accountHistoryLink(row) {
+    return {
+        name: 'accounts.history',
+        params: { id: row.account_id },
+        query: {
+            date_from: reportRange.value.from || undefined,
+            date_to: reportRange.value.to || undefined,
+            only_this_account: '1',
+        },
+    };
+}
+
 function preview() {
     if (tab.value === 'accounts') {
+        reportRange.value = { from: from.value, to: to.value };
         report.load({ from: from.value || undefined, to: to.value || undefined });
     } else {
         load(filters());
@@ -145,8 +163,14 @@ onMounted(preview);
                             </thead>
                             <tbody>
                                 <tr v-for="(row, i) in reportRows" :key="i" class="hover:bg-gray-50">
-                                    <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ row.number || '—' }}</td>
-                                    <td class="border border-gray-300 px-2 py-2">{{ row.name }}</td>
+                                    <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">
+                                        <RouterLink v-if="row.account_id" :to="accountHistoryLink(row)" target="_blank" class="hover:text-red-700 hover:underline">{{ row.number || '—' }}</RouterLink>
+                                        <template v-else>{{ row.number || '—' }}</template>
+                                    </td>
+                                    <td class="border border-gray-300 px-2 py-2">
+                                        <RouterLink v-if="row.account_id" :to="accountHistoryLink(row)" target="_blank" class="hover:text-red-700 hover:underline" title="Open this account's postings for these dates">{{ row.name }}</RouterLink>
+                                        <template v-else>{{ row.name }}</template>
+                                    </td>
                                     <td class="border border-gray-300 px-2 py-2 text-right tabular-nums">{{ money(row.amount) }}</td>
                                 </tr>
                                 <tr v-if="reportRows.length === 0">
