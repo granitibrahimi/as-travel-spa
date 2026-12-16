@@ -12,6 +12,9 @@ export default [
     { path: '/', name: 'home', component: Home },
     // The B2B app (b2b.astravel.com) signs its users in here with their CSRM account.
     { path: '/b2b-login', name: 'b2b-login', component: B2bLogin },
+    // Same page under the OAuth-style path the B2B app may use (client_id, scope
+    // and response_type are ignored).
+    { path: '/oauth/authorize', name: 'b2b-oauth-authorize', component: B2bLogin },
     { path: '/online-users', name: 'online-users', component: OnlineUsers },
     { path: '/me', name: 'me', component: Me },
     { path: '/403', name: 'forbidden', component: Forbidden },
