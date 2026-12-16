@@ -42,8 +42,9 @@ async function load() {
     const fields = body.data;
 
     request.value = fields;
-    statuses.value = body.statuses;
-    respondForm.type = fields.status;
+    // A response is a decision, so Open is not offered (the backend rejects it).
+    statuses.value = (body.statuses ?? []).filter((s) => s.label !== 'Open');
+    respondForm.type = fields.status_label === 'Open' ? (statuses.value[0]?.value ?? null) : fields.status;
     respondForm.response = fields.response ?? '';
 
     userDetails.value = null;
@@ -59,13 +60,14 @@ async function load() {
 
 onMounted(() => load());
 
-// Once a request has been answered (a responder is recorded, or the status has
-// moved off "Open"), the inline Respond form is retired — further changes to the
-// decision or note are made from the Edit page instead.
+// Once a request has been answered (its status has moved off "Open"), the inline
+// Respond form is retired and further changes are made from the Edit page. An
+// Open request is unanswered even if a responder was recorded (older edits saved
+// one without a decision), so it can still be answered here.
 const hasResponse = computed(() => {
     const r = request.value;
 
-    return !! r && (!! r.responder || r.status_label !== 'Open');
+    return !! r && r.status_label !== 'Open';
 });
 
 // Same colour language as the list views so the decision reads at a glance.
@@ -92,7 +94,9 @@ const requestRows = computed(() => {
         ['Working days', r.working_days],
         ['Working weekend', r.working_weekend ? 'Yes' : 'No'],
         ['Description', r.description || '—'],
-        ...(r.responder ? [[`Response (${r.responder})`, r.response || '—']] : []),
+        ...(hasResponse.value || r.response
+            ? [[r.responder ? `Response (${r.responder})` : 'Response', r.response || '—']]
+            : []),
     ];
 });
 
