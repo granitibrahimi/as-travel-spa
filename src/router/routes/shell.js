@@ -4,11 +4,14 @@ const Login = () => import('../../pages/Login.vue');
 const Home = () => import('../../pages/Home.vue');
 const Me = () => import('../../pages/Me.vue');
 const Forbidden = () => import('../../pages/Forbidden.vue');
+const B2bLogin = () => import('../../pages/Auth/B2bLogin.vue');
 const OnlineUsers = () => import('../../pages/Users/OnlineUsers.vue');
 
 export default [
     { path: '/login', name: 'login', component: Login, meta: { public: true } },
     { path: '/', name: 'home', component: Home },
+    // The B2B app (b2b.astravel.com) signs its users in here with their CSRM account.
+    { path: '/b2b-login', name: 'b2b-login', component: B2bLogin },
     { path: '/online-users', name: 'online-users', component: OnlineUsers },
     { path: '/me', name: 'me', component: Me },
     { path: '/403', name: 'forbidden', component: Forbidden },
