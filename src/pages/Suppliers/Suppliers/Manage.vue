@@ -14,6 +14,7 @@ import InputNumber from '../../../components/Form/InputNumber.vue';
 import NiceCheckbox from '../../../components/Form/NiceCheckbox.vue';
 import { useAuthStore } from '../../../stores/auth';
 import { useFormOptionsStore } from '../../../stores/formOptions';
+import { useNotificationsStore } from '../../../stores/notifications';
 
 // Mirrors the backend DueDateTypeEnum.
 const IMMEDIATE = 1;
@@ -27,6 +28,7 @@ const route = useRoute();
 const router = useRouter();
 const auth = useAuthStore();
 const formOptions = useFormOptionsStore();
+const notifications = useNotificationsStore();
 
 // Changing the bill due date needs its own permission; without it the
 // fields are shown read-only and not sent.
@@ -98,6 +100,19 @@ onMounted(async () => {
     loaded.value = true;
 });
 
+// After saving, users who may open the supplier go to its page. Without
+// suppliers.show that page is a 403, so they go to the suppliers list (or
+// home without suppliers.list) with a success toast instead.
+function leaveAfterSave(id, message) {
+    if (auth.can('suppliers.show')) {
+        router.push(routeUrl('suppliers.show', id));
+        return;
+    }
+
+    notifications.push({ type: 'success', message });
+    router.push(auth.can('suppliers.list') ? routeUrl('suppliers.list') : { name: 'home' });
+}
+
 // Both modes go through the JSON API; on success we route to the supplier.
 async function submit() {
     if (processing.value) {
@@ -128,10 +143,10 @@ async function submit() {
     try {
         if (isEdit) {
             await api.put(`/suppliers/suppliers/${supplierId}`, payload);
-            router.push(routeUrl('suppliers.show', supplierId));
+            leaveAfterSave(supplierId, `Supplier "${form.name}" was updated.`);
         } else {
             const { data } = await api.post('/suppliers/suppliers', payload);
-            router.push(routeUrl('suppliers.show', castMutation(data).id));
+            leaveAfterSave(castMutation(data).id, `Supplier "${form.name}" was created.`);
         }
     } catch (error) {
         if (error.response?.status === 422) {
@@ -146,7 +161,7 @@ async function submit() {
     }
 }
 
-const cancelTo = isEdit ? routeUrl('suppliers.show', supplierId) : routeUrl('suppliers.list');
+const cancelTo = isEdit && auth.can('suppliers.show') ? routeUrl('suppliers.show', supplierId) : routeUrl('suppliers.list');
 </script>
 
 <template>
