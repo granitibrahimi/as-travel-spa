@@ -16,8 +16,6 @@ const router = useRouter();
 const id = route.params.id ?? null;
 const isEdit = Boolean(id);
 
-// The API stores dates in d.m.Y; the date input works in Y-m-d.
-
 const form = reactive({
     name: '',
     holiday_date: '',
@@ -28,11 +26,11 @@ const processing = ref(false);
 
 onMounted(async () => {
     if (isEdit) {
-        const { data } = await api.get(`/official-holidays/${id}`);
+        const { data } = await api.get(`/users/official-holidays/${id}`);
         const holiday = castResource(data);
         Object.assign(form, {
             name: holiday.name ?? '',
-            holiday_date: holiday.holiday_date ?? '',
+            holiday_date: holiday.holiday_date_label ?? '',
             description: holiday.description ?? '',
         });
     }
@@ -49,7 +47,7 @@ async function submit() {
     const payload = { ...form };
 
     try {
-        await (isEdit ? api.put(`/official-holidays/${id}`, payload) : api.post('/official-holidays', payload));
+        await (isEdit ? api.put(`/users/official-holidays/${id}`, payload) : api.post('/users/official-holidays', payload));
         router.push(routeUrl('officialHolidays.list'));
     } catch (error) {
         if (error.response?.status === 422) {
