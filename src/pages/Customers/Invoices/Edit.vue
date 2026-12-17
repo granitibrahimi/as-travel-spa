@@ -264,7 +264,7 @@ async function save() {
                         >
                             <div class="space-y-4">
                                 <InputText v-model="person.name_surname" label="Name and surname" :disabled="person.bill_locked" :error="personError(oi, pi, 'name_surname')" />
-                                <InputText v-model="person.tkt_number" label="TKT Number" :disabled="person.bill_locked" :error="personError(oi, pi, 'tkt_number')" />
+                                <InputText v-model="person.tkt_number" label="TKT Number" :error="personError(oi, pi, 'tkt_number')" />
                             </div>
                             <div class="space-y-4">
                                 <InputNumber v-model="person.sold_value" label="Sold value" :disabled="soldLocked" :error="personError(oi, pi, 'sold_value')" />
@@ -306,7 +306,7 @@ async function save() {
                                 </button>
                             </div>
                             <p v-if="person.bill_locked" class="rounded bg-amber-50 px-3 py-2 text-xs text-amber-700 sm:col-span-3">
-                                The connected bill is paid — name, TKT number and buying value can't be changed.
+                                The connected bill is paid — name and buying value can't be changed. The TKT number can be corrected (the bill keeps its number); change it on every person of that bill.
                                 <a
                                     :href="routeUrl('supplierBills.show', person.bill_id)"
                                     target="_blank"
