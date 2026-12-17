@@ -105,7 +105,9 @@ const { filters, response: apiResponse, loading, showFilters, activeCount, apply
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2 whitespace-nowrap">{{ bill.due_date }}</td>
                                 <td class="border border-gray-300 px-2 py-2 text-center">
-                                    <span class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{{ bill.days_overdue }}d</span>
+                                    <span v-if="bill.days_overdue > 0" class="rounded bg-red-100 px-2 py-0.5 text-xs font-medium text-red-700">{{ bill.days_overdue }}d</span>
+                                    <span v-else-if="bill.days_until_due > 0" class="rounded bg-gray-100 px-2 py-0.5 text-xs font-medium text-gray-700">in {{ bill.days_until_due }}d</span>
+                                    <span v-else class="rounded bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-700">Today</span>
                                 </td>
                                 <td class="border border-gray-300 px-2 py-2">
                                     <a v-if="bill.supplier" :href="routeUrl('suppliers.show', bill.supplier.id)" target="_blank" rel="noopener" class="text-red-700 hover:underline">{{ bill.supplier.name }}</a>
