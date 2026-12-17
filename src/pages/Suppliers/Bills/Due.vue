@@ -1,11 +1,12 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAuthStore } from '../../../stores/auth.js';
 import { useFormOptionsStore } from '../../../stores/formOptions.js';
 import { money } from '../../../helpers/money.js';
 import api, { getUsersAutosuggestEndpoint } from '../../../helpers/api.js';
 import routeUrl from '../../../helpers/route.js';
+import { downloadFile } from '../../../helpers/download';
 import { castPaginated } from '../../../types/responses.js';
 import { useListFilters } from '../../../composables/useListFilters.js';
 import AppLayout from '../../../layouts/AppLayout.vue';
@@ -27,12 +28,27 @@ const parentDestinationOptions = computed(() =>
     formOptions.parentDestinations.map((pd) => ({ value: pd.value ?? pd.id, label: pd.label ?? pd.name })),
 );
 
-const { filters, response: apiResponse, loading, showFilters, activeCount, apply, clear, goToPage } = useListFilters(
+const { filters, applied, response: apiResponse, loading, showFilters, activeCount, apply, clear, goToPage } = useListFilters(
     { q: '', supplier: null, supplier_name: '', agent: null, agent_name: '', parent_destination: null, due_from: '', due_to: '' },
     async (params, { signal }) => castPaginated((await api.get('/suppliers/bills/due', { params, signal })).data),
     // Picker labels ride along in the URL so the pickers can show them again on Back.
     { urlOnly: ['supplier_name', 'agent_name'] },
 );
+
+// Excel of every due bill matching the applied filters (all pages).
+const exporting = ref(false);
+
+async function exportExcel() {
+    if (exporting.value) {
+        return;
+    }
+    exporting.value = true;
+    try {
+        await downloadFile('/suppliers/bills/due/excel', { fallbackName: 'due-bills.xlsx', config: { params: applied.value } });
+    } finally {
+        exporting.value = false;
+    }
+}
 </script>
 
 <template>
@@ -40,6 +56,12 @@ const { filters, response: apiResponse, loading, showFilters, activeCount, apply
         <div v-if="auth.canAny(['supplierBills.listAllDue', 'supplierBills.listOwnDue'])" class="space-y-6">
             <FullWidthBox title="Due bills" :collapsible="false">
                 <template #actions>
+                    <button
+                        type="button"
+                        class="mr-2 rounded border border-gray-300 bg-white px-3 py-1 text-sm hover:bg-gray-50 disabled:opacity-50"
+                        :disabled="exporting"
+                        @click="exportExcel"
+                    >{{ exporting ? 'Exporting…' : 'Export Excel' }}</button>
                     <FiltersButton v-model="showFilters" :count="activeCount" />
                 </template>
 
