@@ -306,7 +306,7 @@ async function save() {
                                 </button>
                             </div>
                             <p v-if="person.bill_locked" class="rounded bg-amber-50 px-3 py-2 text-xs text-amber-700 sm:col-span-3">
-                                The connected bill is paid — name and buying value can't be changed. The TKT number can be corrected (it renames the bill too); change it on every person of that bill.
+                                The connected bill is paid — name and buying value can't be changed. The TKT number can be corrected (the bill keeps its number); change it on every person of that bill.
                                 <a
                                     :href="routeUrl('supplierBills.show', person.bill_id)"
                                     target="_blank"
