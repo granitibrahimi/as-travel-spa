@@ -46,6 +46,7 @@ const groups = computed(() => {
         { label: 'Payment', to: routeUrl('customerPayments.create', customer.id), can: 'customerPayments.create' },
         { label: 'Financial Credit Note', to: routeUrl('customerGiftCards.create', customer.id), can: 'customerGiftCards.create' },
         { label: 'Reimbursement', to: routeUrl('customerRefunds.create', customer.id), can: 'customerRefunds.create' },
+        { label: 'Lump Sum Invoice', to: routeUrl('customerLumpSumInvoices.create', customer.id), can: 'customerLumpSumInvoices.create' },
     ].filter((action) => auth.can(action.can));
 
     if (creates.length) {

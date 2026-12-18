@@ -13,6 +13,7 @@ import CustomerDetails from '../../../components/CustomerDetails.vue';
 import CustomerActions from './Actions.vue';
 import CustomerDepartments from './Departments.vue';
 import CustomerPersons from './Persons.vue';
+import CustomerLumpSumInvoices from './LumpSumInvoices.vue';
 import ProInvoiceActions from '../ProInvoices/Actions.vue';
 import Loader from '../../../components/Loader.vue';
 import {useAuthStore} from '../../../stores/auth.js';
@@ -199,6 +200,14 @@ watch(filters, () => {
                             + Invoice
                         </RouterLink>
 
+                        <RouterLink
+                            v-if="customer && auth.can('customerLumpSumInvoices.create')"
+                            :to="routeUrl('customerLumpSumInvoices.create', customer.id)"
+                            class="rounded border border-red-600 px-3 py-1 text-sm text-red-700 hover:bg-red-50"
+                        >
+                            + Lump sum invoice
+                        </RouterLink>
+
                         <button
                             v-if="customer"
                             type="button"
@@ -278,6 +287,11 @@ watch(filters, () => {
             />
 
             <CustomerDepartments v-if="showDepartments" :customer="customer"/>
+
+            <CustomerLumpSumInvoices
+                v-if="customer && auth.canAny(['customerLumpSumInvoices.list', 'customerLumpSumInvoices.create'])"
+                :customer="customer"
+            />
 
             <CustomerPersons v-if="customer && auth.can('customers.show')" :customer="customer"/>
 

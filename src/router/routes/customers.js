@@ -11,6 +11,7 @@ const CustomersShow = () => import('../../pages/Customers/Customers/Show.vue');
 const CustomersReconcile = () => import('../../pages/Customers/Customers/Reconcile.vue');
 const CustomersStatistics = () => import('../../pages/Customers/Customers/Statistics.vue');
 const CustomersStatements = () => import('../../pages/Customers/Customers/Statements.vue');
+const CustomerLumpSumInvoiceCreate = () => import('../../pages/Customers/LumpSumInvoices/Create.vue');
 const CustomersAnalyticalBreakdown = () => import('../../pages/Customers/Customers/AnalyticalBreakdown.vue');
 const CustomerInvoiceShow = () => import('../../pages/Customers/Invoices/Show.vue');
 const CustomerInvoiceCreate = () => import('../../pages/Customers/Invoices/Create.vue');
@@ -90,6 +91,7 @@ export default [
     { path: '/customers/:customer/payments/create', name: 'customerPayments.create', component: CustomerPaymentCreate },
     { path: '/customers/:customer/gift-cards/create', name: 'customerGiftCards.create', component: CustomerGiftCardsCreate },
     { path: '/customers/:customer/refunds/create', name: 'customerRefunds.create', component: CustomerRefundCreate },
+    { path: '/customers/:customer/lump-sum-invoices/create', name: 'customerLumpSumInvoices.create', component: CustomerLumpSumInvoiceCreate },
     { path: '/customers/projects', name: 'customerProjects.list', component: ProjectsList, props: { mode: 'active' } },
     { path: '/customers/projects/finished', name: 'customerProjects.finished', component: ProjectsList, props: { mode: 'finished' } },
     { path: '/customers/projects/create', name: 'customerProjects.create', component: ProjectsCreate },
