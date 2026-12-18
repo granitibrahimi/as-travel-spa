@@ -94,7 +94,7 @@ async function save() {
             })),
         });
 
-        created.value = { id: data.data.id, gen_id: data.message?.match(/P-[\d-]+/)?.[0] ?? null, count: selected.value.size, open: totals.value.open };
+        created.value = { id: data.data.id, gen_id: data.message?.match(/Lump sum invoice (\S+)/)?.[1] ?? null, count: selected.value.size, open: totals.value.open };
         notifications.push({ type: 'success', message: data.message ?? 'Lump sum invoice created.' });
     } catch (error) {
         errors.value = error.response?.data?.errors ?? {};
