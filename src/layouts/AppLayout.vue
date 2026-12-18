@@ -7,6 +7,7 @@ import { useNotificationsStore } from '../stores/notifications';
 import { useFormOptionsStore } from '../stores/formOptions';
 import { isDark, toggleTheme } from '../helpers/theme';
 import { useNavPalette } from '../composables/useNavPalette';
+import api from '../helpers/api';
 
 const props = defineProps({
     title: { type: String, default: '' },
@@ -31,6 +32,42 @@ function updateData() {
 }
 
 const canSeeNotifications = computed(() => auth.can('userNotifications.list'));
+
+// "Open B2B": signs this user in to the B2B app (b2b.astravel.com) in a new tab
+// with a one-time code (single use, 60 seconds). Shown to roles that may use B2B.
+const canOpenB2b = computed(() => Boolean(auth.user?.can_use_b2b));
+const openingB2b = ref(false);
+const b2bError = ref('');
+
+async function openB2b() {
+    if (openingB2b.value) {
+        return;
+    }
+
+    // Open the tab inside the click so popup blockers allow it, then point it at B2B.
+    const tab = window.open('', '_blank');
+    openingB2b.value = true;
+    b2bError.value = '';
+
+    try {
+        const { data } = await api.post('/b2b/open-codes');
+
+        if (tab) {
+            tab.opener = null;
+            tab.location.replace(data.data.redirect_url);
+        } else {
+            window.location.assign(data.data.redirect_url);
+        }
+    } catch (e) {
+        tab?.close();
+        b2bError.value = e.response?.status === 403
+            ? 'Your account can\'t use B2B.'
+            : 'Could not open B2B. Please try again.';
+        setTimeout(() => { b2bError.value = ''; }, 5000);
+    } finally {
+        openingB2b.value = false;
+    }
+}
 
 // Double-tap the logo to open the nav palette — the touch-device equivalent of
 // the double-Ctrl / Cmd+K gesture. A single tap still navigates home.
@@ -207,6 +244,26 @@ async function signOut() {
 
                 <!-- Right: user menu (workspaces + account) -->
                 <div class="flex flex-1 items-center justify-end gap-4">
+                    <div v-if="canOpenB2b" class="relative">
+                        <button
+                            type="button"
+                            class="inline-flex items-center gap-1.5 rounded border border-gray-200 px-2.5 py-1 text-sm font-medium text-gray-700 hover:bg-gray-50 disabled:opacity-60"
+                            :disabled="openingB2b"
+                            title="Open the B2B app signed in as you"
+                            @click="openB2b"
+                        >
+                            {{ openingB2b ? 'Opening…' : 'Open B2B' }}
+                            <svg class="h-3.5 w-3.5 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 01-1 1H5a1 1 0 01-1-1V7a1 1 0 011-1h5" />
+                            </svg>
+                        </button>
+                        <p
+                            v-if="b2bError"
+                            class="absolute right-0 top-full mt-1 w-56 rounded border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700 shadow"
+                        >
+                            {{ b2bError }}
+                        </p>
+                    </div>
                     <RouterLink
                         v-if="canSeeNotifications"
                         to="/users/notifications"
