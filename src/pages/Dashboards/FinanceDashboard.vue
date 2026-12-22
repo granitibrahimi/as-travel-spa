@@ -24,6 +24,7 @@ const reports = [
     { label: 'Balance Sheet', to: routeUrl('financeReports.balanceSheet'), can: 'financeReports.balanceSheet' },
     { label: 'Financial Statements', to: routeUrl('financeReports.financialStatements'), can: 'financeReports.financialStatements' },
     { label: 'AQP CutOff Report', to: routeUrl('financeReports.aqpCutOff'), can: 'financeReports.aqpCutOff' },
+    { label: 'Nightly Checks', to: routeUrl('financeReports.nightlyChecks'), can: 'financeChecks.list' },
     { label: 'Fiscal Years', to: routeUrl('fiscalYears.list'), can: 'fiscalYears.list' },
     { label: 'Employee Bonus Calculation', to: routeUrl('financeReports.employeeBonusCalculation'), can: 'bonuses.list' },
 ];
@@ -111,6 +112,23 @@ onMounted(async () => {
                     class="h-full"
                     label="Due Bills"
                     :value="metrics.due_bills ?? 0"
+                    animate
+                />
+            </RouterLink>
+            <RouterLink
+                v-if="metrics.nightly_checks && auth.can('financeChecks.list')"
+                :to="routeUrl('financeReports.nightlyChecks')"
+                class="relative block h-full rounded-lg transition-shadow hover:shadow-md"
+                :class="metrics.nightly_checks.errors ? 'ring-2 ring-red-400' : ''"
+            >
+                <svg class="absolute right-3 top-3 h-4 w-4 text-gray-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+                </svg>
+                <StatCard
+                    class="h-full"
+                    label="Nightly checks: errors"
+                    :value="metrics.nightly_checks.errors"
+                    :sub="`${metrics.nightly_checks.warnings} warnings · ${metrics.nightly_checks.date ?? ''}`"
                     animate
                 />
             </RouterLink>

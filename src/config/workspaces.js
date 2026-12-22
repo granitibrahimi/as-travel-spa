@@ -319,6 +319,7 @@ export const workspaces = [
                     { label: 'Balance Sheet', to: '/finance/reports/balance-sheet', can: 'financeReports.balanceSheet' },
                     { label: 'Financial Statements', to: '/finance/reports/financial-statements', can: 'financeReports.financialStatements' },
                     { label: 'AQP CutOff Report', to: '/finance/reports/aqp-cutoff', can: 'financeReports.aqpCutOff' },
+                    { label: 'Nightly Checks', to: '/finance/reports/nightly-checks', can: 'financeChecks.list' },
                     { label: 'Fiscal Years', to: '/finance/fiscal-years', can: 'fiscalYears.list' },
                 ],
             },
