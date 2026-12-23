@@ -322,6 +322,7 @@ export const workspaces = [
                     { label: 'AQP CutOff Report', to: '/finance/reports/aqp-cutoff', can: 'financeReports.aqpCutOff' },
                     { label: 'Nightly Checks', to: '/finance/reports/nightly-checks', can: 'financeChecks.list' },
                     { label: 'Fiscal Years', to: '/finance/fiscal-years', can: 'fiscalYears.list' },
+                    { label: 'Month Closings', to: '/finance/month-closings', can: 'monthClosings.list' },
                 ],
             },
             { separator: true },

@@ -33,6 +33,7 @@ const PettyCashBankDeposit = () => import('../../pages/Finance/PettyCash/Deposit
 const AccountsIndex = () => import('../../pages/Finance/Accounts/Index.vue');
 const FiscalYearsIndex = () => import('../../pages/Finance/FiscalYears/Index.vue');
 const FiscalYearsTrialBalance = () => import('../../pages/Finance/FiscalYears/TrialBalance.vue');
+const MonthClosingsIndex = () => import('../../pages/Finance/MonthClosings/Index.vue');
 const ReportsTrialBalance = () => import('../../pages/Finance/Reports/TrialBalance.vue');
 const ReportsFinancialStatements = () => import('../../pages/Finance/Reports/FinancialStatements.vue');
 const ReportsIncomeStatement = () => import('../../pages/Finance/Reports/IncomeStatement.vue');
@@ -115,4 +116,5 @@ export default [
     { path: '/finance/reports/employee-bonus-calculation', name: 'financeReports.employeeBonusCalculation', component: ReportsEmployeeBonusCalculation },
     { path: '/finance/fiscal-years', name: 'fiscalYears.list', component: FiscalYearsIndex },
     { path: '/finance/fiscal-years/:year/trial-balance', name: 'fiscalYears.trialBalance', component: FiscalYearsTrialBalance },
+    { path: '/finance/month-closings', name: 'monthClosings.list', component: MonthClosingsIndex },
 ];
