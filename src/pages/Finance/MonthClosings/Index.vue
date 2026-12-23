@@ -8,8 +8,8 @@ import { useAuthStore } from '../../../stores/auth.js';
 import { useNotificationsStore } from '../../../stores/notifications.js';
 import AppLayout from '../../../layouts/AppLayout.vue';
 import FullWidthBox from '../../../components/FullWidthBox.vue';
-import Button from '../../../components/Button.vue';
 import ConfirmDialog from '../../../components/ConfirmDialog.vue';
+import DropdownMenu from '../../../components/DropdownMenu.vue';
 import Loader from '../../../components/Loader.vue';
 
 // GET  /finance/month-closings → { locked_through, months: [{ year, month, label, starts_at, ends_at,
@@ -103,6 +103,30 @@ async function downloadBook(month, book, group) {
     }
 }
 
+// Everything a row can do, in its three-dots menu.
+function rowActions(month) {
+    const items = [];
+
+    if (month.has_books) {
+        items.push(
+            { label: 'Download Sales Book', action: () => downloadBook(month, 'sales', false) },
+            { label: 'Download Sales Book (grouped)', action: () => downloadBook(month, 'sales', true) },
+            { label: 'Download Purchases Book', action: () => downloadBook(month, 'purchases', false) },
+            { label: 'Download Purchases Book (monthly sum)', action: () => downloadBook(month, 'purchases', true) },
+        );
+    }
+
+    if (month.can_close && auth.can('monthClosings.close')) {
+        items.push({ label: 'Close month', action: () => { pending.value = { month, action: 'close' }; } });
+    }
+
+    if (month.can_reopen && auth.can('monthClosings.reopen')) {
+        items.push({ label: 'Reopen', danger: true, action: () => { pending.value = { month, action: 'reopen' }; } });
+    }
+
+    return items;
+}
+
 // "01.11.2026 00:00:00" → "01.11.2026"
 function dateOnly(dateTime) {
     return String(dateTime ?? '').split(' ')[0];
@@ -156,7 +180,7 @@ onMounted(() => fetchMonths());
                             <th class="border border-gray-300 px-2 py-2" style="width: 200px;">Closed</th>
                             <th class="border border-gray-300 px-2 py-2 text-right" style="width: 170px;">Sales Book</th>
                             <th class="border border-gray-300 px-2 py-2 text-right" style="width: 170px;">Purchases Book</th>
-                            <th class="border border-gray-300 px-2 py-2 text-center">Actions</th>
+                            <th class="border border-gray-300 px-2 py-2 text-center" style="width: 80px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -191,27 +215,8 @@ onMounted(() => fetchMonths());
                                 <span v-else>—</span>
                             </td>
                             <td class="border border-gray-300 px-2 py-2">
-                                <div class="flex flex-wrap items-center justify-center gap-2">
-                                    <template v-if="month.has_books">
-                                        <Button type="button" size="sm" :loading="downloading === `${month.year}-${month.month}-sales-0`" @click="downloadBook(month, 'sales', false)">Sales Book</Button>
-                                        <Button type="button" size="sm" :loading="downloading === `${month.year}-${month.month}-sales-1`" @click="downloadBook(month, 'sales', true)">Sales (grouped)</Button>
-                                        <Button type="button" size="sm" :loading="downloading === `${month.year}-${month.month}-purchases-0`" @click="downloadBook(month, 'purchases', false)">Purchases Book</Button>
-                                        <Button type="button" size="sm" :loading="downloading === `${month.year}-${month.month}-purchases-1`" @click="downloadBook(month, 'purchases', true)">Purchases (monthly sum)</Button>
-                                    </template>
-                                    <Button
-                                        v-if="month.can_close && auth.can('monthClosings.close')"
-                                        type="button"
-                                        variant="primary"
-                                        size="sm"
-                                        @click="pending = { month, action: 'close' }"
-                                    >Close month</Button>
-                                    <Button
-                                        v-if="month.can_reopen && auth.can('monthClosings.reopen')"
-                                        type="button"
-                                        variant="danger"
-                                        size="sm"
-                                        @click="pending = { month, action: 'reopen' }"
-                                    >Reopen</Button>
+                                <div class="flex justify-center">
+                                    <DropdownMenu v-if="rowActions(month).length" :items="rowActions(month)" />
                                 </div>
                             </td>
                         </tr>
